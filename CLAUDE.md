@@ -23,6 +23,7 @@ CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, typecheck and `npm test -- 
 - The app uses native modules, so it needs a development build; Expo Go does not work.
 - `android/` and `ios/` are generated (CNG). Never edit them by hand; configure through `app.json` and config plugins.
 - `jest/globalSetup.js` forces `TZ=America/Sao_Paulo` so date rules are tested against the UTC-3 local-day rollover. Don't depend on the machine's timezone in tests.
+- The app is built with the React Compiler (`experiments.reactCompiler`), and `jest.config.js` turns it on for the tests too, so they run the code the app runs. The compiler caches what a component or hook computes from its inputs: never read the database (or anything else that changes on its own) directly in a render or a `useMemo`, because the first answer is kept. Derive from live-query rows instead (`useBackupStatus` counts from `vaccinationRows.data`). `useSettings.ts` and `useVaccinations.ts` still call `getSettings(db)` in a `useMemo`; that works only because the compiler skips a file that suppresses a `react-hooks` lint rule, so don't copy the pattern. The test-only `useLiveQuery` in `src/data/testLive.ts` opts out with `'use no memo'`.
 
 ## Architecture
 

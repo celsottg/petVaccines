@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { db } from '@/db/client';
 import { attachments, pets, vaccinations } from '@/db/schema';
 
-import { countVaccinationsCreatedAfter } from './vaccinations';
+import { countCreatedAfter } from './countCreatedAfter';
 import { firstRecordAt } from './firstRecordAt';
 import { useSettings } from './useSettings';
 
@@ -40,7 +40,9 @@ export function useBackupStatus(): BackupStatus {
       lastChangeAt: settings.lastChangeAt,
       warningDays: settings.backupWarningDays,
       firstRecordAt: firstRecordAt([...petRows.data, ...vaccinationRows.data]),
-      vaccinationsSince: countVaccinationsCreatedAfter(db, settings.lastBackupAt),
+      // Counted from the rows already read: a database read here would not be seen by the
+      // React Compiler, which would keep the first answer for as long as the screen is open.
+      vaccinationsSince: countCreatedAfter(vaccinationRows.data, settings.lastBackupAt),
       counts: {
         pets: petRows.data.length,
         vaccinations: vaccinationRows.data.length,

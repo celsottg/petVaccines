@@ -5,7 +5,6 @@ import { attachments, vaccinations } from '@/db/schema';
 import { createTestDb } from './testDb';
 import { newAttachment, newPet, newVaccination } from './testHelpers';
 import {
-  countVaccinationsCreatedAfter,
   createVaccination,
   createVaccinationWithPhotos,
   deleteVaccination,
@@ -81,27 +80,6 @@ describe('deleteVaccination', () => {
 
   it('throws for an unknown vaccination', () => {
     expect(() => deleteVaccination(createTestDb(), 'missing')).toThrow('Vaccination not found');
-  });
-});
-
-describe('countVaccinationsCreatedAfter', () => {
-  it('counts all records for null and only newer ones for an instant', () => {
-    jest.useFakeTimers({ now: new Date('2026-11-01T10:00:00Z') });
-    try {
-      const db = createTestDb();
-      const pet = newPet(db);
-      newVaccination(db, pet.id);
-      jest.setSystemTime(new Date('2026-11-05T10:00:00Z'));
-      newVaccination(db, pet.id);
-      newVaccination(db, pet.id);
-
-      expect(countVaccinationsCreatedAfter(db, null)).toBe(3);
-      expect(countVaccinationsCreatedAfter(db, '2026-11-03T00:00:00.000Z')).toBe(2);
-      // Strictly after: a record created exactly at the instant is not counted.
-      expect(countVaccinationsCreatedAfter(db, '2026-11-05T10:00:00.000Z')).toBe(0);
-    } finally {
-      jest.useRealTimers();
-    }
   });
 });
 
