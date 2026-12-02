@@ -1,4 +1,4 @@
-import { count, eq, gt } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 
 import { attachments, vaccinations } from '@/db/schema';
@@ -93,11 +93,4 @@ export function deleteVaccination(db: Db, id: string): string[] {
     touchLastChange(tx);
     return files;
   });
-}
-
-/** Vaccinations created after the given instant; `null` counts all of them. */
-export function countVaccinationsCreatedAfter(db: Db, instant: string | null): number {
-  const query = db.select({ total: count() }).from(vaccinations);
-  const row = (instant === null ? query : query.where(gt(vaccinations.createdAt, instant))).get();
-  return row?.total ?? 0;
 }

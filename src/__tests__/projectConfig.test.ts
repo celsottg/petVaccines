@@ -271,3 +271,14 @@ describe('backup zip library (Task 10)', () => {
     expect(json('app.json').expo.plugins).toContain('react-native-zip-archive');
   });
 });
+
+describe('React Compiler in tests', () => {
+  it('compiles the tested code the way the app is built', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- a CommonJS config file
+    const config = require('../../jest.config.js');
+    const [, babelOptions] = config.transform['\\.[jt]sx?$'];
+
+    expect(json('app.json').expo.experiments.reactCompiler).toBe(true);
+    expect(babelOptions.caller.supportsReactCompiler).toBe(true);
+  });
+});
