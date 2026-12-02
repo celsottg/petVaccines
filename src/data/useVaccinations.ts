@@ -51,10 +51,15 @@ export function useVaccinationDetail(id: string): {
   );
   const settingRows = useLiveQuery(db.select().from(settings));
 
-  const loaded = [vaccinationRows, petRows, siblingRows, attachmentRows, settingRows].every(
-    (rows) => rows.updatedAt !== undefined,
-  );
   const pet = petRows.data[0];
+  // The pet and sibling queries first run with an empty pet id, and a live query keeps
+  // its earlier answer (and `updatedAt`) until the next one arrives. So they only
+  // count as read once they answer for this record's pet.
+  const relatedRead =
+    !vaccination || (pet?.id === vaccination.petId && siblingRows.data.some((row) => row.id === vaccination.id));
+  const loaded =
+    [vaccinationRows, petRows, siblingRows, attachmentRows, settingRows].every((rows) => rows.updatedAt !== undefined) &&
+    relatedRead;
 
   const detail = useMemo(() => {
     if (!vaccination || !pet) return undefined;
