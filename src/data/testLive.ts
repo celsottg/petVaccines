@@ -24,6 +24,8 @@ export function createLiveTestDb(): Db {
 }
 
 export function useLiveQuery(query: { all(): unknown[] }) {
+  // Reads the database on every render, which the React Compiler would cache.
+  'use no memo';
   const [, rerun] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     listeners.add(rerun);
