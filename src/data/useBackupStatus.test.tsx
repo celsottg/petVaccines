@@ -16,19 +16,27 @@ describe('useBackupStatus', () => {
   });
 
   it('counts a vaccination registered after the last backup while the hook stays mounted', async () => {
-    const pet = newPet(db);
-    newVaccination(db, pet.id);
-    setSetting(db, 'last_backup_at', new Date().toISOString());
-    const { result } = await renderHook(() => useBackupStatus());
-    expect(result.current.vaccinationsSince).toBe(0);
+    const backupAt = '2026-11-05T12:00:00.000Z';
+    const beforeBackup = '2026-11-01T10:00:00.000Z';
+    const afterBackup = '2026-11-06T10:00:00.000Z';
 
-    await act(async () => {
-      // Created strictly after the backup instant, which has millisecond precision.
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      newVaccination(db, pet.id, 'Giárdia');
-    });
+    jest.useFakeTimers({ now: new Date(beforeBackup) });
+    try {
+      const pet = newPet(db);
+      newVaccination(db, pet.id);
+      setSetting(db, 'last_backup_at', backupAt);
+      const { result } = await renderHook(() => useBackupStatus());
+      expect(result.current.vaccinationsSince).toBe(0);
 
-    expect(result.current.vaccinationsSince).toBe(1);
-    expect(result.current.counts.vaccinations).toBe(2);
+      await act(async () => {
+        jest.setSystemTime(new Date(afterBackup));
+        newVaccination(db, pet.id, 'Giárdia');
+      });
+
+      expect(result.current.vaccinationsSince).toBe(1);
+      expect(result.current.counts.vaccinations).toBe(2);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
