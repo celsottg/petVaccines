@@ -8,9 +8,9 @@ import { db } from '@/db/client';
 import { pets, vaccinations } from '@/db/schema';
 import { planZonedReminders, type PlannedReminder } from '@/domain/reminders';
 import { calendarAt } from '@/domain/zonedDates';
-import { readClock } from './deviceClock';
 import { t } from '@/i18n';
 
+import { readClock } from './deviceClock';
 import { createSerialRunner } from './serialRunner';
 
 const CHANNEL_ID = 'reminders';
@@ -78,11 +78,13 @@ function reminderBody(reminder: PlannedReminder): string {
     : t('reminders.notification.inDays', { ...params, count: reminder.daysBefore });
 }
 
-/**
- * Makes the scheduled notifications match the data: cancels every notification
- * the app scheduled, then schedules the nearest reminders (up to 50). Never
- * throws; a failure leaves whatever could not be done for the next run.
- */
+function matches(request: Notifications.NotificationRequest, reminder: PlannedReminder, fireMs: number) {
+  const { data, title, body } = request.content;
+  return data?.vaccinationId === reminder.vaccinationId && data.fireMs === fireMs &&
+    title === t('reminders.notification.title') && body === reminderBody(reminder);
+}
+
+/** Reconcile up to 50 reminders, including alarms still awaiting native delivery. */
 export async function syncReminders(): Promise<void> {
   try {
     await prepare();
@@ -92,16 +94,28 @@ export async function syncReminders(): Promise<void> {
       return;
     }
 
+    const pending = await Notifications.getAllScheduledNotificationsAsync();
     const { nowMs, timeZone } = readClock();
-    const { earliestDay, nextBoundary } = calendarAt(nowMs, timeZone);
+    const { today, earliestDay, nextBoundary } = calendarAt(nowMs, timeZone);
     const planned = planZonedReminders({
       pets: db.select().from(pets).all(),
       vaccinations: db.select().from(vaccinations).all(),
       offsetsDays: getSettings(db).reminderOffsetsDays,
-      today: earliestDay,
+      today: pending.length ? today : earliestDay,
       limit: MAX_SCHEDULED,
       matcherFor: catalogMatcher,
-    }, timeZone);
+    }, timeZone, (item, fireMs) =>
+      // Android may deliver an inexact alarm after 09:00. Keep it, but never create a past alarm.
+      item.fireOn >= earliestDay || pending.some((request) => matches(request, item, fireMs)),
+    );
+
+    const obsolete = new Set(pending);
+    const missing = planned.filter((item) => {
+      const existing = pending.find((request) => matches(request, item, item.fireMs));
+      if (!existing) return true;
+      obsolete.delete(existing);
+      return false;
+    });
 
     // Reconcile on the next serial pass. Awaiting our own runner would deadlock.
     function stale() {
@@ -113,15 +127,22 @@ export async function syncReminders(): Promise<void> {
 
     // A failed conversion above leaves the last known-good alarms intact.
     if (stale()) return;
-    await Notifications.cancelAllScheduledNotificationsAsync();
-    for (const reminder of planned) {
+    if (obsolete.size === pending.length) {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+    } else {
+      for (const request of obsolete) {
+        if (stale()) return;
+        await Notifications.cancelScheduledNotificationAsync(request.identifier);
+      }
+    }
+    for (const reminder of missing) {
       if (stale()) return;
       try {
         await Notifications.scheduleNotificationAsync({
           content: {
             title: t('reminders.notification.title'),
             body: reminderBody(reminder),
-            data: { vaccinationId: reminder.vaccinationId },
+            data: { vaccinationId: reminder.vaccinationId, fireMs: reminder.fireMs },
           },
           trigger: {
             type: SchedulableTriggerInputTypes.DATE,

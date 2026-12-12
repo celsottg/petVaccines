@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import type { IsoDate } from '@/domain/dates';
@@ -6,7 +6,7 @@ import { calendarAt, dateAt } from '@/domain/zonedDates';
 import { readClock } from '@/services/deviceClock';
 
 const listeners = new Set<() => void>();
-let stop: (() => void) | undefined;
+let watcher: ReturnType<typeof watchClock> | undefined;
 let calendar: ReturnType<typeof readCalendar> | undefined;
 
 function readCalendar() {
@@ -32,31 +32,47 @@ function watchClock() {
   const subscription = AppState.addEventListener('change', (state) => {
     if (state === 'active') refresh();
   });
-  return () => {
-    clearTimeout(timer);
-    subscription.remove();
+  return {
+    refresh,
+    stop() {
+      clearTimeout(timer);
+      subscription.remove();
+    },
   };
 }
 
 function subscribe(notify: () => void) {
   listeners.add(notify);
-  if (listeners.size === 1) stop = watchClock();
+  if (listeners.size === 1) watcher = watchClock();
   return () => {
     listeners.delete(notify);
     if (listeners.size === 0) {
-      stop?.();
-      stop = undefined;
+      watcher?.stop();
+      watcher = undefined;
       calendar = undefined;
     }
   };
 }
 
 // Primitive snapshots keep unrelated subscribers stable across the 09:00 cutoff.
+function isCurrent(value: ReturnType<typeof readCalendar>) {
+  const now = Date.now();
+  return now >= value.nowMs && now < value.nextBoundary;
+}
+
 function current() {
   // A render may precede the timer after a clock jump or a suspended JS thread.
-  const now = Date.now();
-  if (calendar && now >= calendar.nowMs && now < calendar.nextBoundary) return calendar;
+  if (calendar && isCurrent(calendar)) return calendar;
   return readCalendar();
+}
+
+function useClockValue<T>(snapshot: () => T) {
+  const value = useSyncExternalStore(subscribe, snapshot, snapshot);
+  // Keep snapshot reads pure. The first commit after a clock jump resets the shared timer.
+  useEffect(() => {
+    if (calendar && !isCurrent(calendar)) watcher?.refresh();
+  });
+  return value;
 }
 
 const today = () => current().today;
@@ -64,11 +80,11 @@ const earliestDay = () => current().earliestDay;
 const zone = () => current().timeZone;
 
 export function useToday(): IsoDate {
-  return useSyncExternalStore(subscribe, today, today);
+  return useClockValue(today);
 }
 
 export function useTimeZone() {
-  return useSyncExternalStore(subscribe, zone, zone);
+  return useClockValue(zone);
 }
 
 export function useLocalDate(instant: string | null): IsoDate | null {
@@ -77,5 +93,5 @@ export function useLocalDate(instant: string | null): IsoDate | null {
 }
 
 export function useEarliestReminderDay(): IsoDate {
-  return useSyncExternalStore(subscribe, earliestDay, earliestDay);
+  return useClockValue(earliestDay);
 }

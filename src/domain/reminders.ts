@@ -81,13 +81,17 @@ export function planReminders({ pets, vaccinations, offsetsDays, today, limit, m
 }
 
 /** Resolve only the nearest eligible dates, filling the window past skipped civil days. */
-export function planZonedReminders(input: PlanRemindersInput, timeZone: string | null) {
+export function planZonedReminders(
+  input: PlanRemindersInput,
+  timeZone: string | null,
+  eligible: (item: PlannedReminder, fireMs: number) => boolean = () => true,
+) {
   const planned = planReminders({ ...input, limit: Infinity });
   const batch: (PlannedReminder & { fireMs: number })[] = [];
   for (const item of planned) {
     if (batch.length >= input.limit) break;
     const fireMs = fireAt(item.fireOn, timeZone);
-    if (fireMs !== null) batch.push({ ...item, fireMs });
+    if (fireMs !== null && eligible(item, fireMs)) batch.push({ ...item, fireMs });
   }
   return batch;
 }
