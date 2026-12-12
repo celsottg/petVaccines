@@ -5,7 +5,7 @@ import * as Sharing from 'expo-sharing';
 
 import { db } from '@/db/client';
 import { attachments, pets, vaccinations } from '@/db/schema';
-import { todayLocal } from '@/domain/dates';
+import { readToday } from '@/services/deviceClock';
 
 import { photoUri } from './files';
 import { buildCardHtml, pdfFileName, type CardPhoto } from './pdf';
@@ -86,7 +86,7 @@ export async function exportPetPdf(petId: string): Promise<void> {
   const photos: CardPhoto[] = [];
   for (const row of rows) photos.push({ vaccinationId: row.vaccinationId, dataUri: await readDataUri(row.file) });
 
-  const generatedOn = todayLocal();
+  const generatedOn = readToday();
   const html = buildCardHtml({ pet, vaccinations: records, photos, generatedOn, labels: cardLabels() });
 
   removeEarlierExports();

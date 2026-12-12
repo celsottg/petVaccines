@@ -2,9 +2,9 @@ import { StyleSheet, Switch, Text, View, Pressable } from 'react-native';
 
 import { catalogMatcher } from '@/catalog';
 import type { Pet, Vaccination } from '@/data/types';
-import { useEarliestReminderDay } from '@/data/useToday';
+import { useEarliestReminderDay, useTimeZone } from '@/data/useToday';
 import { formatBrDate } from '@/domain/dateInput';
-import { planReminders } from '@/domain/reminders';
+import { planZonedReminders } from '@/domain/reminders';
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 
@@ -37,14 +37,15 @@ export function RemindersSection({ pet, vaccination, isCurrent, offsetsDays, onT
 
   // The dates this record alone would get, with the same cut-off the scheduler uses.
   const today = useEarliestReminderDay();
-  const dates = planReminders({
+  const timeZone = useTimeZone();
+  const dates = planZonedReminders({
     pets: [pet],
     vaccinations: [vaccination],
     offsetsDays,
     today,
     limit: offsetsDays.length,
     matcherFor: catalogMatcher,
-  }).sort((a, b) => b.daysBefore - a.daysBefore);
+  }, timeZone).sort((a, b) => b.daysBefore - a.daysBefore);
 
   return (
     <View style={{ gap: spacing.sm }}>

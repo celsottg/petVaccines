@@ -17,7 +17,7 @@ import { usePet } from '@/data/usePets';
 import { useToday } from '@/data/useToday';
 import { db } from '@/db/client';
 import { maskBrDate, parseOptionalBrDate } from '@/domain/dateInput';
-import { todayLocal } from '@/domain/dates';
+import { readToday } from '@/services/deviceClock';
 import { archiveInputSchema } from '@/domain/validation';
 import { petPhotoUri } from '@/services/files';
 import { t } from '@/i18n';
@@ -46,7 +46,7 @@ export default function ArchivePetScreen() {
     setReasonError(reason ? undefined : t('pets.archive.reasonRequired'));
     const parsed = parseOptionalBrDate(date);
     if (!parsed.ok) return setDateError(dateErrorLabel('invalid_date'));
-    const result = archiveInputSchema(todayLocal()).safeParse({ reason, on: parsed.value });
+    const result = archiveInputSchema(readToday()).safeParse({ reason, on: parsed.value });
     if (!result.success) {
       const issue = result.error.issues[0];
       if (issue.path[0] === 'on') setDateError(dateErrorLabel(issue.message));

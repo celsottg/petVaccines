@@ -6,7 +6,9 @@ import { catalogMatcher } from '@/catalog';
 import { getSettings } from '@/data/settings';
 import { db } from '@/db/client';
 import { pets, vaccinations } from '@/db/schema';
-import { earliestReminderDay, planReminders, reminderFireDate, type PlannedReminder } from '@/domain/reminders';
+import { planZonedReminders, type PlannedReminder } from '@/domain/reminders';
+import { calendarAt } from '@/domain/zonedDates';
+import { readClock } from './deviceClock';
 import { t } from '@/i18n';
 
 import { createSerialRunner } from './serialRunner';
@@ -16,8 +18,6 @@ const CHANNEL_ID = 'reminders';
 const MAX_SCHEDULED = 50;
 
 export type NotificationPermission = 'granted' | 'denied' | 'undetermined';
-
-export { reminderFireDate };
 
 function isGranted(answer: Notifications.NotificationPermissionsStatus): boolean {
   return answer.granted || answer.ios?.status === IosAuthorizationStatus.PROVISIONAL;
@@ -86,20 +86,36 @@ function reminderBody(reminder: PlannedReminder): string {
 export async function syncReminders(): Promise<void> {
   try {
     await prepare();
-    await Notifications.cancelAllScheduledNotificationsAsync();
-    if ((await getNotificationPermission()) !== 'granted') return;
+    const permission = await getNotificationPermission();
+    if (permission !== 'granted') {
+      if (permission === 'denied') await Notifications.cancelAllScheduledNotificationsAsync();
+      return;
+    }
 
-    // Past today's 09:00 the first possible day is tomorrow; deciding it before planning keeps the 50-item window full.
-    const planned = planReminders({
+    const { nowMs, timeZone } = readClock();
+    const { earliestDay, nextBoundary } = calendarAt(nowMs, timeZone);
+    const planned = planZonedReminders({
       pets: db.select().from(pets).all(),
       vaccinations: db.select().from(vaccinations).all(),
       offsetsDays: getSettings(db).reminderOffsetsDays,
-      today: earliestReminderDay(),
+      today: earliestDay,
       limit: MAX_SCHEDULED,
       matcherFor: catalogMatcher,
-    });
+    }, timeZone);
 
+    // Reconcile on the next serial pass. Awaiting our own runner would deadlock.
+    function stale() {
+      const clock = readClock();
+      if (clock.timeZone === timeZone && clock.nowMs >= nowMs && clock.nowMs < nextBoundary) return false;
+      void requestReminderSync();
+      return true;
+    }
+
+    // A failed conversion above leaves the last known-good alarms intact.
+    if (stale()) return;
+    await Notifications.cancelAllScheduledNotificationsAsync();
     for (const reminder of planned) {
+      if (stale()) return;
       try {
         await Notifications.scheduleNotificationAsync({
           content: {
@@ -109,7 +125,7 @@ export async function syncReminders(): Promise<void> {
           },
           trigger: {
             type: SchedulableTriggerInputTypes.DATE,
-            date: reminderFireDate(reminder.fireOn),
+            date: new Date(reminder.fireMs),
             channelId: CHANNEL_ID,
           },
         });
@@ -117,6 +133,7 @@ export async function syncReminders(): Promise<void> {
         // One failing item must not stop the others; the next run tries again.
       }
     }
+    stale(); // The last native call may also have crossed a boundary.
   } catch {
     // Reminders are a convenience: the app keeps working and the next run retries.
   }

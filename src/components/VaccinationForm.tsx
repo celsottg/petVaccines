@@ -8,7 +8,7 @@ import type { Pet, Vaccination, VaccinationInput } from '@/data/types';
 import { useToday } from '@/data/useToday';
 import { normalizeVaccineName } from '@/domain/current';
 import { formatBrDate, maskBrDate, parseOptionalBrDate } from '@/domain/dateInput';
-import { todayLocal } from '@/domain/dates';
+import { readToday } from '@/services/deviceClock';
 import { suggestNextDue } from '@/domain/nextDose';
 import { vaccinationInputSchema } from '@/domain/validation';
 import { t } from '@/i18n';
@@ -56,7 +56,6 @@ export function VaccinationForm({ pet, vaccination, initialName, onSubmit, onSav
   const [name, setName] = useState(vaccination?.vaccineName ?? initialName ?? '');
   const today = useToday();
   const [enteredDate, setEnteredDate] = useState<string | null>(null);
-  const applied = enteredDate ?? formatBrDate(vaccination?.appliedOn ?? today);
   // null: the user has not touched the field, so it shows the catalog suggestion. Once they type, it is theirs.
   const [nextDue, setNextDue] = useState<string | null>(
     vaccination ? (vaccination.nextDueOn ? formatBrDate(vaccination.nextDueOn) : '') : null,
@@ -91,21 +90,27 @@ export function VaccinationForm({ pet, vaccination, initialName, onSubmit, onSav
     ? (vaccination.catalogId ?? undefined)
     : catalogMatcher(pet.species)(normalizeVaccineName(name));
   const catalogVaccine = catalogId ? findCatalogVaccine(catalogId) : undefined;
-  const appliedDate = parseOptionalBrDate(applied);
-  const suggested =
-    catalogVaccine && appliedDate.ok && appliedDate.value
-      ? formatBrDate(suggestNextDue(appliedDate.value, catalogVaccine.boosterIntervalDays))
-      : '';
-  const nextDueText = nextDue ?? suggested;
+  function datesFor(day: string) {
+    const applied = enteredDate ?? formatBrDate(vaccination?.appliedOn ?? day);
+    const appliedDate = parseOptionalBrDate(applied);
+    const suggested =
+      catalogVaccine && appliedDate.ok && appliedDate.value
+        ? formatBrDate(suggestNextDue(appliedDate.value, catalogVaccine.boosterIntervalDays))
+        : '';
+    return { applied, appliedDate, nextDueText: nextDue ?? suggested };
+  }
+  const { applied, nextDueText } = datesFor(today);
 
   function submit() {
     const found: Errors = {};
-    const nextDate = parseOptionalBrDate(nextDueText);
+    const submissionDay = readToday();
+    const { appliedDate, nextDueText: due } = datesFor(submissionDay);
+    const nextDate = parseOptionalBrDate(due);
     if (!appliedDate.ok) found.appliedOn = dateErrorLabel('invalid_date');
     else if (appliedDate.value === null) found.appliedOn = t('vaccinations.form.errors.appliedRequired');
     if (!nextDate.ok) found.nextDueOn = dateErrorLabel('invalid_date');
 
-    const result = vaccinationInputSchema({ today: todayLocal(), birthOn: pet.birthOn }).safeParse({
+    const result = vaccinationInputSchema({ today: submissionDay, birthOn: pet.birthOn }).safeParse({
       vaccineName: name,
       appliedOn: appliedDate.ok ? (appliedDate.value ?? '') : '',
       nextDueOn: nextDate.ok ? nextDate.value : null,

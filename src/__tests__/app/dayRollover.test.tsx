@@ -5,6 +5,8 @@ import { AppState, type AppStateStatus } from 'react-native';
 
 import BackupScreen from '@/app/backup';
 import HomeScreen from '@/app/index';
+import NewPetScreen from '@/app/pets/new';
+import ArchivePetScreen from '@/app/pets/[petId]/archive';
 import WalletScreen from '@/app/pets/[petId]/index';
 import VaccinationDetailScreen from '@/app/vaccinations/[id]/index';
 import NewVaccinationScreen from '@/app/vaccinations/new';
@@ -15,7 +17,10 @@ import { db } from '@/db/client';
 import { pets, settings, vaccinations } from '@/db/schema';
 
 jest.mock('@/db/client', () => ({ db: jest.requireActual('@/data/testLive').createLiveTestDb() }));
-jest.mock('@/services/reminders', () => ({ getNotificationPermission: jest.fn().mockResolvedValue('granted') }));
+jest.mock('@/services/reminders', () => ({
+  getNotificationPermission: jest.fn().mockResolvedValue('granted'),
+  ensureNotificationPermission: jest.fn().mockResolvedValue(true),
+}));
 // Keep the same row references across the day change, as in the app without a write.
 jest.mock('drizzle-orm/expo-sqlite', () => ({
   ...jest.requireActual('drizzle-orm/expo-sqlite'),
@@ -24,6 +29,8 @@ jest.mock('drizzle-orm/expo-sqlite', () => ({
 
 const routes = {
   index: HomeScreen,
+  'pets/new': NewPetScreen,
+  'pets/[petId]/archive': ArchivePetScreen,
   backup: BackupScreen,
   'pets/[petId]/index': WalletScreen,
   'vaccinations/[id]/index': VaccinationDetailScreen,
@@ -72,6 +79,24 @@ describe('local clock changes without database writes', () => {
     jest.mocked(getCalendars).mockReturnValue([defaultCalendar]);
     jest.restoreAllMocks();
     jest.useRealTimers();
+  });
+
+  it.each(['birth', 'archive'])('validates the %s date against the device day', async (field) => {
+    changeZone('UTC');
+    jest.setSystemTime(new Date('2026-11-13T00:30:00Z'));
+    const birth = field === 'birth';
+    const initialUrl = birth ? '/pets/new' : `/pets/${newPet(db).id}/archive`;
+    await renderRouter(routes, { initialUrl });
+    if (birth) await fireEvent.changeText(screen.getByLabelText('Nome'), 'Thor');
+    else await fireEvent.press(screen.getByRole('radio', { name: 'Outro' }));
+    const date = () => screen.getByLabelText(birth ? 'Data de nascimento (opcional)' : 'Data (opcional)');
+    const submit = () => fireEvent.press(screen.getByRole('button', { name: birth ? 'Salvar' : 'Confirmar baixa' }));
+    await fireEvent.changeText(date(), '14112026');
+    await submit();
+    expect(screen.getByText('A data não pode ser futura.')).toBeOnTheScreen();
+    await fireEvent.changeText(date(), '13112026');
+    await submit();
+    expect(db.select().from(pets).get()?.[birth ? 'birthOn' : 'archivedOn']).toBe('2026-11-13');
   });
 
   it('accepts the suggested application date when the device is already a day ahead', async () => {
@@ -202,6 +227,18 @@ describe('local clock changes without database writes', () => {
     expect(screen.getByText('29/10/2026 (há 15 dias)')).toBeOnTheScreen();
   });
 
+  it('refreshes both untouched dates on submit even before a pending timer runs', async () => {
+    const pet = newPet(db);
+    await renderRouter(routes, { initialUrl: `/vaccinations/new?petId=${pet.id}` });
+    await fireEvent.press(screen.getByRole('button', { name: 'Antirrábica' }));
+    expect(screen.getByLabelText('Próxima dose')).toHaveDisplayValue('12/11/2027');
+    jest.setSystemTime(new Date('2026-11-13T03:00:01Z'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(db.select().from(vaccinations).get()).toMatchObject({
+      appliedOn: '2026-11-13', nextDueOn: '2027-11-13',
+    });
+  });
+
   it('updates only the untouched default application date', async () => {
     const pet = newPet(db);
     await renderRouter(routes, { initialUrl: `/vaccinations/new?petId=${pet.id}` });
@@ -213,5 +250,8 @@ describe('local clock changes without database writes', () => {
     await fireEvent.changeText(applied(), '10112026');
     await advance(86_400_000);
     expect(applied()).toHaveDisplayValue('10/11/2026');
+    await fireEvent.changeText(applied(), '');
+    await advance(86_400_000);
+    expect(applied()).toHaveDisplayValue('');
   });
 });
