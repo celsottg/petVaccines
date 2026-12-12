@@ -7,11 +7,11 @@ import { readClock } from '@/services/deviceClock';
 
 const listeners = new Set<() => void>();
 let stop: (() => void) | undefined;
-let calendar: ReturnType<typeof calendarAt> | undefined;
+let calendar: ReturnType<typeof readCalendar> | undefined;
 
 function readCalendar() {
   const { nowMs, timeZone } = readClock();
-  return calendarAt(nowMs, timeZone);
+  return { nowMs, ...calendarAt(nowMs, timeZone) };
 }
 
 function watchClock() {
@@ -52,7 +52,13 @@ function subscribe(notify: () => void) {
 }
 
 // Primitive snapshots keep unrelated subscribers stable across the 09:00 cutoff.
-const current = () => calendar ?? readCalendar();
+function current() {
+  // A render may precede the timer after a clock jump or a suspended JS thread.
+  const now = Date.now();
+  if (calendar && now >= calendar.nowMs && now < calendar.nextBoundary) return calendar;
+  return readCalendar();
+}
+
 const today = () => current().today;
 const earliestDay = () => current().earliestDay;
 const zone = () => current().timeZone;
