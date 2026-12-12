@@ -55,6 +55,16 @@ describe('local calendar clock', () => {
     expect(result.current).toEqual(['2026-11-12', '2026-11-13']);
   });
 
+  it('rearms the cutoff after a render observes a clock jump before the old timer', async () => {
+    jest.setSystemTime(new Date(2026, 10, 12, 8));
+    const { result, rerender } = await renderHook(() => useEarliestReminderDay());
+    jest.setSystemTime(new Date(2026, 11, 2, 8, 59, 59));
+    await rerender({});
+    expect(result.current).toBe('2026-12-02');
+    await advance(1000);
+    expect(result.current).toBe('2026-12-03');
+  });
+
   it('shares the subscription until the last consumer unmounts', async () => {
     const first = await renderHook(useToday);
     const second = await renderHook(useToday);

@@ -17,6 +17,8 @@ jest.mock('expo-notifications', () => ({
   setNotificationChannelAsync: jest.fn(),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
+  getAllScheduledNotificationsAsync: jest.fn(),
+  cancelScheduledNotificationAsync: jest.fn(),
   cancelAllScheduledNotificationsAsync: jest.fn(),
   scheduleNotificationAsync: jest.fn(),
   AndroidImportance: { DEFAULT: 3 },
@@ -53,6 +55,8 @@ describe('syncReminders', () => {
     db.delete(settings).run();
     n.getPermissionsAsync.mockResolvedValue(granted);
     n.requestPermissionsAsync.mockResolvedValue(granted);
+    n.getAllScheduledNotificationsAsync.mockResolvedValue([]);
+    n.cancelScheduledNotificationAsync.mockResolvedValue(undefined);
     n.cancelAllScheduledNotificationsAsync.mockResolvedValue(undefined);
     n.scheduleNotificationAsync.mockResolvedValue('id');
     n.setNotificationChannelAsync.mockResolvedValue(null);
@@ -78,6 +82,21 @@ describe('syncReminders', () => {
     jest.setSystemTime(cutoff);
     await syncReminders();
     expect(triggerDates()).toEqual([]);
+  });
+
+  it('keeps an inexact alarm pending delivery when scheduling completes after 09:00', async () => {
+    jest.setSystemTime(new Date('2026-11-12T11:59:59Z'));
+    createVaccination(db, { petId: addPet().id, vaccineName: 'V10', appliedOn: '2025-01-01', nextDueOn: '2026-11-12' });
+    n.scheduleNotificationAsync.mockImplementationOnce(async (request) => {
+      jest.setSystemTime(new Date('2026-11-12T12:00:00.001Z'));
+      const pending = { ...request, identifier: 'pending' } as Notifications.NotificationRequest;
+      n.getAllScheduledNotificationsAsync.mockResolvedValue([pending, { ...pending, identifier: 'duplicate' }]);
+      return 'pending';
+    });
+    await requestReminderSync();
+    expect(n.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(n.cancelScheduledNotificationAsync.mock.calls).toEqual([['duplicate']]);
+    expect(triggerDates()).toEqual([new Date('2026-11-12T12:00Z')]);
   });
 
   it('keeps existing alarms on conversion failure', async () => {
@@ -312,6 +331,8 @@ describe('ensureNotificationPermission', () => {
     jest.resetAllMocks();
     n.requestPermissionsAsync.mockResolvedValue(granted);
     n.setNotificationChannelAsync.mockResolvedValue(null);
+    n.getAllScheduledNotificationsAsync.mockResolvedValue([]);
+    n.cancelScheduledNotificationAsync.mockResolvedValue(undefined);
     n.cancelAllScheduledNotificationsAsync.mockResolvedValue(undefined);
     n.scheduleNotificationAsync.mockResolvedValue('id');
   });
