@@ -11,10 +11,10 @@ import { useExportAction } from '@/components/useExportAction';
 import { useGuardedAction } from '@/components/useGuardedAction';
 import { setSetting } from '@/data/settings';
 import { useBackupStatus, type BackupStatus } from '@/data/useBackupStatus';
+import { useLocalDate, useToday } from '@/data/useToday';
 import { db } from '@/db/client';
-import { backupAgeDays } from '@/domain/backupWarning';
 import { formatBrDate } from '@/domain/dateInput';
-import { todayLocal } from '@/domain/dates';
+import { diffDays } from '@/domain/dates';
 import { parseBackupWarningDays } from '@/domain/settingsInput';
 import { t } from '@/i18n';
 import { exportBackup } from '@/services/backup/export';
@@ -33,7 +33,8 @@ function BackupContent({ status }: { status: BackupStatus }) {
   const [invalid, setInvalid] = useState(false);
   const [saved, setSaved] = useState(false);
   const guard = useGuardedAction();
-  const now = new Date();
+  const today = useToday();
+  const lastBackupOn = useLocalDate(status.lastBackupAt);
 
   function saveDays() {
     setSaved(false);
@@ -47,11 +48,11 @@ function BackupContent({ status }: { status: BackupStatus }) {
   }
 
   const lastBackup =
-    status.lastBackupAt === null
+    lastBackupOn === null
       ? t('backup.never')
       : t('backup.lastBackupValue', {
-          date: formatBrDate(todayLocal(new Date(status.lastBackupAt))),
-          age: t('backup.ago', { count: backupAgeDays(status.lastBackupAt, now) }),
+          date: formatBrDate(lastBackupOn),
+          age: t('backup.ago', { count: diffDays(today, lastBackupOn) }),
         });
   const content = t('backup.contentValue', {
     pets: t('backup.petsCount', { count: status.counts.pets }),

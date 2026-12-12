@@ -1,5 +1,5 @@
 import { catalogMatcher } from '@/catalog';
-import { todayLocal, type IsoDate } from '@/domain/dates';
+import type { IsoDate } from '@/domain/dates';
 import { splitCurrent } from '@/domain/current';
 import { getStatus, worstStatus, type VaccinationStatus } from '@/domain/status';
 
@@ -21,7 +21,7 @@ export function buildPetSummaries(
   pets: Pet[],
   vaccinations: Vaccination[],
   dueSoonDays: number,
-  today: IsoDate = todayLocal(),
+  today: IsoDate,
 ): PetSummary[] {
   return pets.map((pet) => {
     if (pet.status === 'archived') return { pet, badge: null };

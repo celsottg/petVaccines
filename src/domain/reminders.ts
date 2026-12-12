@@ -1,22 +1,6 @@
 import { splitCurrent, type CatalogMatcher } from './current';
-import { addDays, todayLocal, type IsoDate } from './dates';
-
-const FIRE_HOUR = 9;
-
-/** The instant a reminder fires: 09:00 local time on the calendar date (never parsed as UTC). */
-export function reminderFireDate(fireOn: IsoDate): Date {
-  const [year, month, day] = fireOn.split('-').map(Number);
-  return new Date(year, month - 1, day, FIRE_HOUR, 0, 0, 0);
-}
-
-/**
- * The first day a reminder can still fire on: today while 09:00 is ahead, otherwise tomorrow.
- * The planner's `today` for both the scheduler and the screens, so they agree on what is listed.
- */
-export function earliestReminderDay(now: Date = new Date()): IsoDate {
-  const today = todayLocal(now);
-  return now.getTime() < reminderFireDate(today).getTime() ? today : addDays(today, 1);
-}
+import { addDays, type IsoDate } from './dates';
+import { fireAt } from './zonedDates';
 
 // Structural subsets of the data layer's `Pet` and `Vaccination`, so the domain stays free of the data layer.
 interface ReminderPet {
@@ -94,4 +78,20 @@ export function planReminders({ pets, vaccinations, offsetsDays, today, limit, m
       b.daysBefore - a.daysBefore,
   );
   return planned.slice(0, limit);
+}
+
+/** Resolve only the nearest eligible dates, filling the window past skipped civil days. */
+export function planZonedReminders(
+  input: PlanRemindersInput,
+  timeZone: string | null,
+  eligible: (item: PlannedReminder, fireMs: number) => boolean = () => true,
+) {
+  const planned = planReminders({ ...input, limit: Infinity });
+  const batch: (PlannedReminder & { fireMs: number })[] = [];
+  for (const item of planned) {
+    if (batch.length >= input.limit) break;
+    const fireMs = fireAt(item.fireOn, timeZone);
+    if (fireMs !== null && eligible(item, fireMs)) batch.push({ ...item, fireMs });
+  }
+  return batch;
 }

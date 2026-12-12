@@ -1,3 +1,4 @@
+import { getCalendars } from 'expo-localization';
 import * as Sharing from 'expo-sharing';
 import { zip } from 'react-native-zip-archive';
 
@@ -67,6 +68,13 @@ function populate(options: { missingPhoto?: boolean } = {}) {
 }
 
 describe('exportBackup', () => {
+  it('uses the device day for the ZIP while retaining the exact UTC instant', async () => {
+    jest.mocked(getCalendars).mockReturnValueOnce([{ ...getCalendars()[0], timeZone: 'UTC' }]);
+    await exportBackup();
+    expect(zipMock).toHaveBeenCalledWith(STAGING, 'file:///cache/petvaccines-backup-2026-11-14.zip');
+    expect(JSON.parse(zipped.data!).exportedAt).toBe('2026-11-14T01:30:00.000Z');
+  });
+
   it('zips data.json and the photo files, and opens the share sheet', async () => {
     populate();
 

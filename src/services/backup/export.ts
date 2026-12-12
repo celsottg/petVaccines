@@ -5,7 +5,8 @@ import { zip } from 'react-native-zip-archive';
 
 import { setSetting } from '@/data/settings';
 import { db } from '@/db/client';
-import { todayLocal } from '@/domain/dates';
+import { dateAt } from '@/domain/zonedDates';
+import { readClock } from '@/services/deviceClock';
 import { t } from '@/i18n';
 
 import { PETS_DIR, PHOTOS_DIR, petPhotoUri, photoUri } from '../files';
@@ -69,13 +70,14 @@ async function copyPhoto(sourceUri: string, destination: File): Promise<boolean>
 export async function exportBackup(): Promise<BackupResult> {
   if (!(await Sharing.isAvailableAsync())) throw new Error(SHARING_UNAVAILABLE);
 
-  const now = new Date();
+  const { nowMs, timeZone } = readClock();
+  const now = new Date(nowMs);
   // Parsing again guarantees that no file name can point outside the photo folders.
   const data = backupSchema.parse(buildBackupData(db, now, Constants.expoConfig?.version ?? '0.0.0'));
 
   removeEarlierBackups();
   const staging = new Directory(Paths.cache, STAGING_NAME);
-  const target = new File(Paths.cache, backupFileName(todayLocal(now)));
+  const target = new File(Paths.cache, backupFileName(dateAt(nowMs, timeZone)));
   let missing = 0;
   try {
     staging.create({ intermediates: true, idempotent: true });

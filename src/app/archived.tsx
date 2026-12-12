@@ -10,15 +10,13 @@ import { archivedLine, petDetails } from '@/components/petLabels';
 import { reactivatePet } from '@/data/pets';
 import { usePetSummaries } from '@/data/usePets';
 import { db } from '@/db/client';
-import { todayLocal } from '@/domain/dates';
 import { petPhotoUri } from '@/services/files';
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 
 export default function ArchivedScreen() {
   const { colors, spacing, typography } = useTheme();
-  const { summaries, loaded } = usePetSummaries('archived');
-  const today = todayLocal();
+  const { summaries, today, loaded } = usePetSummaries('archived');
   const guard = useGuardedAction();
 
   return (

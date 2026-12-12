@@ -16,14 +16,13 @@ import { useVaccinationDetail } from '@/data/useVaccinations';
 import { deleteVaccination, updateVaccination } from '@/data/vaccinations';
 import { db } from '@/db/client';
 import { formatBrDate } from '@/domain/dateInput';
-import { todayLocal } from '@/domain/dates';
 import { t } from '@/i18n';
 import { discardFiles } from '@/services/discardFiles';
 import { useTheme } from '@/theme';
 
 export default function VaccinationDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { detail, reminderOffsetsDays, loaded } = useVaccinationDetail(id);
+  const { detail, reminderOffsetsDays, today, loaded } = useVaccinationDetail(id);
   const { colors, spacing, radius, typography } = useTheme();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -65,7 +64,7 @@ export default function VaccinationDetailScreen() {
       <Stack.Screen options={{ title: vaccination.vaccineName }} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
         <View style={[styles.badges, { gap: spacing.sm }]}>
-          {status ? <StatusBadge status={status} label={statusLabel(status, vaccination.nextDueOn, todayLocal())} /> : null}
+          {status ? <StatusBadge status={status} label={statusLabel(status, vaccination.nextDueOn, today)} /> : null}
           {hasAttachments ? null : <StatusBadge status="no_receipt" label={t('vaccinations.card.noReceipt')} />}
         </View>
         <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg }]}>
