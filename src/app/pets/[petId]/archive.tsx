@@ -14,6 +14,7 @@ import { dateErrorLabel, petDetails } from '@/components/petLabels';
 import { archivePet } from '@/data/pets';
 import type { ArchiveReason } from '@/data/types';
 import { usePet } from '@/data/usePets';
+import { useToday } from '@/data/useToday';
 import { db } from '@/db/client';
 import { maskBrDate, parseOptionalBrDate } from '@/domain/dateInput';
 import { todayLocal } from '@/domain/dates';
@@ -27,6 +28,7 @@ const EFFECTS = ['reminders', 'badges', 'list', 'history', 'backup'] as const;
 
 export default function ArchivePetScreen() {
   const { petId } = useLocalSearchParams<{ petId: string }>();
+  const today = useToday();
   const { pet, loaded } = usePet(petId);
   const { colors, spacing, radius, typography } = useTheme();
   const [reason, setReason] = useState<ArchiveReason | null>(null);
@@ -62,7 +64,7 @@ export default function ArchivePetScreen() {
     <SafeAreaView edges={['bottom']} style={[styles.flex, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: t('pets.archive.title') }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-        <PetCard name={pet.name} details={petDetails(pet, todayLocal())}
+        <PetCard name={pet.name} details={petDetails(pet, today)}
           photoUri={pet.photoFile ? petPhotoUri(pet.photoFile) : undefined}
         />
         <Text style={[typography.body, { color: colors.text }]}>{t('pets.archive.intro', { name: pet.name })}</Text>

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useBackupStatus } from '@/data/useBackupStatus';
+import { useToday } from '@/data/useToday';
 import { backupAgeDays, shouldWarnBackup } from '@/domain/backupWarning';
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
@@ -16,14 +17,14 @@ import { Button } from './Button';
 export function BackupBanner() {
   const { colors, spacing, radius, typography } = useTheme();
   const status = useBackupStatus();
-  const now = new Date();
+  const today = useToday();
 
-  if (!status.loaded || !shouldWarnBackup({ ...status, now })) return null;
+  if (!status.loaded || !shouldWarnBackup({ ...status, today })) return null;
 
   const title =
     status.lastBackupAt === null
       ? t('backup.banner.titleNever')
-      : t('backup.banner.title', { count: backupAgeDays(status.lastBackupAt, now) });
+      : t('backup.banner.title', { count: backupAgeDays(status.lastBackupAt, today) });
   const body = t(status.lastBackupAt === null ? 'backup.banner.bodyNever' : 'backup.banner.body', {
     count: status.vaccinationsSince,
   });

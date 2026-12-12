@@ -11,6 +11,7 @@ import { useExportAction } from '@/components/useExportAction';
 import { useGuardedAction } from '@/components/useGuardedAction';
 import { setSetting } from '@/data/settings';
 import { useBackupStatus, type BackupStatus } from '@/data/useBackupStatus';
+import { useToday } from '@/data/useToday';
 import { db } from '@/db/client';
 import { backupAgeDays } from '@/domain/backupWarning';
 import { formatBrDate } from '@/domain/dateInput';
@@ -33,7 +34,7 @@ function BackupContent({ status }: { status: BackupStatus }) {
   const [invalid, setInvalid] = useState(false);
   const [saved, setSaved] = useState(false);
   const guard = useGuardedAction();
-  const now = new Date();
+  const today = useToday();
 
   function saveDays() {
     setSaved(false);
@@ -51,7 +52,7 @@ function BackupContent({ status }: { status: BackupStatus }) {
       ? t('backup.never')
       : t('backup.lastBackupValue', {
           date: formatBrDate(todayLocal(new Date(status.lastBackupAt))),
-          age: t('backup.ago', { count: backupAgeDays(status.lastBackupAt, now) }),
+          age: t('backup.ago', { count: backupAgeDays(status.lastBackupAt, today) }),
         });
   const content = t('backup.contentValue', {
     pets: t('backup.petsCount', { count: status.counts.pets }),

@@ -1,7 +1,7 @@
 import { backupAgeDays, shouldWarnBackup } from './backupWarning';
 
-const now = new Date('2026-11-12T12:00:00Z');
-const base = { lastBackupAt: null, lastChangeAt: null, firstRecordAt: null, now, warningDays: 14 };
+const today = '2026-11-12';
+const base = { lastBackupAt: null, lastChangeAt: null, firstRecordAt: null, today, warningDays: 14 };
 
 describe('shouldWarnBackup', () => {
   it('warns when the backup is 16 days old and something changed since', () => {
@@ -52,7 +52,7 @@ describe('shouldWarnBackup', () => {
 });
 
 describe('backupAgeDays', () => {
-  it('is the number of local days between the instant and now', () => {
-    expect(backupAgeDays('2026-10-27T12:00:00Z', now)).toBe(16);
+  it('is the number of local days between the instant and today', () => {
+    expect(backupAgeDays('2026-10-27T12:00:00Z', today)).toBe(16);
   });
 });

@@ -16,7 +16,6 @@ import { reactivatePet } from '@/data/pets';
 import { useWallet } from '@/data/useVaccinations';
 import { filterWallet, type WalletEntry, type WalletFilter } from '@/data/wallet';
 import { db } from '@/db/client';
-import { todayLocal } from '@/domain/dates';
 import { petPhotoUri } from '@/services/files';
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
@@ -25,7 +24,7 @@ const FILTERS: WalletFilter[] = ['all', 'due_soon', 'overdue'];
 
 export default function WalletScreen() {
   const { petId } = useLocalSearchParams<{ petId: string }>();
-  const { pet, wallet, loaded } = useWallet(petId);
+  const { pet, wallet, today, loaded } = useWallet(petId);
   const { colors, spacing, typography } = useTheme();
   const [filter, setFilter] = useState<WalletFilter>('all');
   const guard = useGuardedAction();
@@ -44,7 +43,7 @@ export default function WalletScreen() {
     <SafeAreaView edges={['bottom']} style={[styles.flex, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: pet.name }} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-        <PetCard name={pet.name} details={petDetails(pet, todayLocal())}
+        <PetCard name={pet.name} details={petDetails(pet, today)}
           photoUri={pet.photoFile ? petPhotoUri(pet.photoFile) : undefined}
         />
         {active ? (
@@ -101,7 +100,7 @@ export default function WalletScreen() {
           </Text>
         ) : null}
         {shown.current.map((entry) => (
-          <VaccinationCard key={entry.vaccination.id} entry={entry} onPress={() => open(entry)} />
+          <VaccinationCard key={entry.vaccination.id} entry={entry} today={today} onPress={() => open(entry)} />
         ))}
         {shown.previous.length > 0 ? (
           <>
@@ -109,7 +108,7 @@ export default function WalletScreen() {
               {t('vaccinations.wallet.previousTitle')}
             </Text>
             {shown.previous.map((entry) => (
-              <VaccinationCard key={entry.vaccination.id} entry={entry} onPress={() => open(entry)} />
+              <VaccinationCard key={entry.vaccination.id} entry={entry} today={today} onPress={() => open(entry)} />
             ))}
           </>
         ) : null}

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { catalogMatcher, findCatalogVaccine } from '@/catalog';
 import { MAX_ATTACHMENTS_PER_VACCINATION } from '@/data/attachments';
 import type { Pet, Vaccination, VaccinationInput } from '@/data/types';
+import { useToday } from '@/data/useToday';
 import { normalizeVaccineName } from '@/domain/current';
 import { formatBrDate, maskBrDate, parseOptionalBrDate } from '@/domain/dateInput';
 import { todayLocal } from '@/domain/dates';
@@ -53,7 +54,9 @@ const blankToNull = (text: string) => text.trim() || null;
 export function VaccinationForm({ pet, vaccination, initialName, onSubmit, onSaved }: VaccinationFormProps) {
   const { colors, spacing, typography } = useTheme();
   const [name, setName] = useState(vaccination?.vaccineName ?? initialName ?? '');
-  const [applied, setApplied] = useState(formatBrDate(vaccination?.appliedOn ?? todayLocal()));
+  const today = useToday();
+  const [enteredDate, setEnteredDate] = useState<string | null>(null);
+  const applied = enteredDate ?? formatBrDate(vaccination?.appliedOn ?? today);
   // null: the user has not touched the field, so it shows the catalog suggestion. Once they type, it is theirs.
   const [nextDue, setNextDue] = useState<string | null>(
     vaccination ? (vaccination.nextDueOn ? formatBrDate(vaccination.nextDueOn) : '') : null,
@@ -166,7 +169,7 @@ export function VaccinationForm({ pet, vaccination, initialName, onSubmit, onSav
               keyboardType="number-pad"
               maxLength={10}
               value={applied}
-              onChangeText={(text) => setApplied(maskBrDate(text))}
+              onChangeText={(text) => setEnteredDate(maskBrDate(text))}
               error={errors.appliedOn}
             />
           </View>
