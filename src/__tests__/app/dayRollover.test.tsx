@@ -12,7 +12,7 @@ import { setSetting } from '@/data/settings';
 import { newPet } from '@/data/testHelpers';
 import { createVaccination } from '@/data/vaccinations';
 import { db } from '@/db/client';
-import { pets, settings } from '@/db/schema';
+import { pets, settings, vaccinations } from '@/db/schema';
 
 jest.mock('@/db/client', () => ({ db: jest.requireActual('@/data/testLive').createLiveTestDb() }));
 jest.mock('@/services/reminders', () => ({ getNotificationPermission: jest.fn().mockResolvedValue('granted') }));
@@ -72,6 +72,35 @@ describe('local clock changes without database writes', () => {
     jest.mocked(getCalendars).mockReturnValue([defaultCalendar]);
     jest.restoreAllMocks();
     jest.useRealTimers();
+  });
+
+  it('accepts the suggested application date when the device is already a day ahead', async () => {
+    changeZone('UTC');
+    jest.setSystemTime(new Date('2026-11-13T00:30:00Z'));
+    const pet = newPet(db);
+    await renderRouter(routes, { initialUrl: `/vaccinations/new?petId=${pet.id}` });
+    expect(screen.getByLabelText('Data de aplicação')).toHaveDisplayValue('13/11/2026');
+    await fireEvent.changeText(screen.getByLabelText('Vacina'), 'Leptospirose');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(screen.queryByText('A data não pode ser futura.')).toBeNull();
+    expect(db.select().from(vaccinations).get()?.appliedOn).toBe('2026-11-13');
+  });
+
+  it.each([
+    ['2027-03-14', '05:00', 8],
+    ['2027-11-07', '04:00', 10],
+  ] as const)('updates the mounted detail at 09:00 in New York on %s', async (day, midnight, hours) => {
+    changeZone('America/New_York');
+    jest.setSystemTime(new Date(`${day}T${midnight}:00Z`));
+    const record = createVaccination(db, {
+      petId: newPet(db).id, vaccineName: 'V10', appliedOn: '2026-01-01', nextDueOn: day,
+    });
+    await renderRouter(routes, { initialUrl: `/vaccinations/${record.id}` });
+    await advance(hours * 3_600_000 - 1000);
+    expect(screen.getByText('No dia')).toBeOnTheScreen();
+    await advance();
+    expect(screen.queryByText('No dia')).toBeNull();
+    expect(screen.getByText('Vence hoje')).toBeOnTheScreen();
   });
 
   it('removes the same-day reminder at 09:00 while the detail stays open', async () => {

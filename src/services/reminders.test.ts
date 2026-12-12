@@ -1,3 +1,4 @@
+import { getCalendars } from 'expo-localization';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
@@ -23,6 +24,7 @@ jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DATE: 'date' },
 }));
 
+const [calendar] = getCalendars();
 const n = jest.mocked(Notifications);
 const granted = { status: 'granted', granted: true, canAskAgain: true, expires: 'never' } as never;
 const denied = { status: 'denied', granted: false, canAskAgain: false, expires: 'never' } as never;
@@ -56,6 +58,7 @@ describe('syncReminders', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: MORNING, doNotFake: ['setImmediate', 'nextTick'] });
     jest.resetAllMocks();
+    jest.mocked(getCalendars).mockReturnValue([calendar]);
     db.delete(pets).run();
     db.delete(settings).run();
     n.getPermissionsAsync.mockResolvedValue(granted);
@@ -68,6 +71,23 @@ describe('syncReminders', () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  it.each([
+    ['2026-11-12', '14:00'],
+    ['2027-03-14', '13:00'],
+    ['2027-11-07', '14:00'],
+  ])('uses the New York cutoff and actual trigger instant on %s', async (day, hour) => {
+    jest.mocked(getCalendars).mockReturnValue([{ ...calendar, timeZone: 'America/New_York' }]);
+    const cutoff = new Date(`${day}T${hour}:00Z`);
+    jest.setSystemTime(cutoff.getTime() - 1000);
+    createVaccination(db, { petId: addPet().id, vaccineName: 'V10', appliedOn: '2025-01-01', nextDueOn: day });
+    await syncReminders();
+    expect(triggerDates()).toEqual([cutoff]);
+    n.scheduleNotificationAsync.mockClear();
+    jest.setSystemTime(cutoff);
+    await syncReminders();
+    expect(triggerDates()).toEqual([]);
   });
 
   it('cancels everything and schedules one notification per reminder, at 09:00 local, with the spec texts', async () => {
