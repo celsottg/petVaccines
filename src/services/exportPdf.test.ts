@@ -1,3 +1,4 @@
+import { getCalendars } from 'expo-localization';
 import { File } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -56,6 +57,13 @@ function photo(vaccinationId: string, id: string, options: { base64?: string; mi
 const printedHtml = () => (print.mock.calls[0][0] as { html: string }).html;
 
 describe('exportPetPdf', () => {
+  it('uses the device day for the PDF name and contents', async () => {
+    jest.mocked(getCalendars).mockReturnValueOnce([{ ...getCalendars()[0], timeZone: 'UTC' }]);
+    await exportPetPdf(wallet().pet.id);
+    expect(printedHtml()).toContain('Gerado em 14/11/2026');
+    expect(share).toHaveBeenCalledWith('file:///cache/carteira-thor-2026-11-14.pdf', expect.anything());
+  });
+
   it('prints the card built from the stored data, shares it under a readable name and cleans up', async () => {
     const { old, recent } = wallet();
     photo(recent.id, '11111111-1111-4111-8111-111111111111', { base64: 'RECENT' });

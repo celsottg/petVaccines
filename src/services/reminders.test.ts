@@ -1,13 +1,15 @@
+import { getCalendars } from 'expo-localization';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import * as zonedDates from '@/domain/zonedDates';
 import { createPet } from '@/data/pets';
 import { createVaccination } from '@/data/vaccinations';
 import { setSetting } from '@/data/settings';
 import { db } from '@/db/client';
 import { pets, settings, vaccinations } from '@/db/schema';
 
-import { ensureNotificationPermission, getNotificationPermission, reminderFireDate, requestReminderSync, syncReminders } from './reminders';
+import { ensureNotificationPermission, getNotificationPermission, requestReminderSync, syncReminders } from './reminders';
 
 jest.mock('@/db/client', () => ({ db: jest.requireActual('@/data/testDb').createTestDb() }));
 jest.mock('expo-notifications', () => ({
@@ -15,6 +17,8 @@ jest.mock('expo-notifications', () => ({
   setNotificationChannelAsync: jest.fn(),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
+  getAllScheduledNotificationsAsync: jest.fn(),
+  cancelScheduledNotificationAsync: jest.fn(),
   cancelAllScheduledNotificationsAsync: jest.fn(),
   scheduleNotificationAsync: jest.fn(),
   AndroidImportance: { DEFAULT: 3 },
@@ -23,6 +27,7 @@ jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DATE: 'date' },
 }));
 
+const [calendar] = getCalendars();
 const n = jest.mocked(Notifications);
 const granted = { status: 'granted', granted: true, canAskAgain: true, expires: 'never' } as never;
 const denied = { status: 'denied', granted: false, canAskAgain: false, expires: 'never' } as never;
@@ -41,25 +46,17 @@ const bodies = () => n.scheduleNotificationAsync.mock.calls.map(([request]) => r
 const triggerDates = () =>
   n.scheduleNotificationAsync.mock.calls.map(([request]) => (request.trigger as { date: Date }).date);
 
-describe('reminderFireDate', () => {
-  it('is 09:00 local on the calendar date, not a UTC instant', () => {
-    const date = reminderFireDate('2026-12-02');
-    expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds()]).toEqual([
-      2026, 11, 2, 9, 0, 0,
-    ]);
-    // 09:00 in UTC-3 is 12:00 UTC: the day must not move.
-    expect(date.toISOString()).toBe('2026-12-02T12:00:00.000Z');
-  });
-});
-
 describe('syncReminders', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: MORNING, doNotFake: ['setImmediate', 'nextTick'] });
     jest.resetAllMocks();
+    jest.mocked(getCalendars).mockReturnValue([calendar]);
     db.delete(pets).run();
     db.delete(settings).run();
     n.getPermissionsAsync.mockResolvedValue(granted);
     n.requestPermissionsAsync.mockResolvedValue(granted);
+    n.getAllScheduledNotificationsAsync.mockResolvedValue([]);
+    n.cancelScheduledNotificationAsync.mockResolvedValue(undefined);
     n.cancelAllScheduledNotificationsAsync.mockResolvedValue(undefined);
     n.scheduleNotificationAsync.mockResolvedValue('id');
     n.setNotificationChannelAsync.mockResolvedValue(null);
@@ -68,6 +65,66 @@ describe('syncReminders', () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  it.each([
+    ['2026-11-12', '14:00'],
+    ['2027-03-14', '13:00'],
+    ['2027-11-07', '14:00'],
+  ])('uses the New York cutoff and actual trigger instant on %s', async (day, hour) => {
+    jest.mocked(getCalendars).mockReturnValue([{ ...calendar, timeZone: 'America/New_York' }]);
+    const cutoff = new Date(`${day}T${hour}:00Z`);
+    jest.setSystemTime(cutoff.getTime() - 1000);
+    createVaccination(db, { petId: addPet().id, vaccineName: 'V10', appliedOn: '2025-01-01', nextDueOn: day });
+    await syncReminders();
+    expect(triggerDates()).toEqual([cutoff]);
+    n.scheduleNotificationAsync.mockClear();
+    jest.setSystemTime(cutoff);
+    await syncReminders();
+    expect(triggerDates()).toEqual([]);
+  });
+
+  it('keeps an inexact alarm pending delivery when scheduling completes after 09:00', async () => {
+    jest.setSystemTime(new Date('2026-11-12T11:59:59Z'));
+    createVaccination(db, { petId: addPet().id, vaccineName: 'V10', appliedOn: '2025-01-01', nextDueOn: '2026-11-12' });
+    n.scheduleNotificationAsync.mockImplementationOnce(async (request) => {
+      jest.setSystemTime(new Date('2026-11-12T12:00:00.001Z'));
+      const pending = { ...request, identifier: 'pending' } as Notifications.NotificationRequest;
+      n.getAllScheduledNotificationsAsync.mockResolvedValue([pending, { ...pending, identifier: 'duplicate' }]);
+      return 'pending';
+    });
+    await requestReminderSync();
+    expect(n.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(n.cancelScheduledNotificationAsync.mock.calls).toEqual([['duplicate']]);
+    expect(triggerDates()).toEqual([new Date('2026-11-12T12:00Z')]);
+  });
+
+  it('keeps existing alarms on conversion failure', async () => {
+    createVaccination(db, { petId: addPet().id, vaccineName: 'V10', appliedOn: '2025-01-01', nextDueOn: '2026-11-15' });
+    jest.spyOn(zonedDates, 'fireAt').mockImplementation(() => { throw new Error('conversion failed'); });
+    await syncReminders();
+    expect(n.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
+    expect(triggerDates()).toEqual([]);
+  });
+
+  it('replans in the new zone when the native cancellation spans a zone change', async () => {
+    createVaccination(db, { petId: addPet().id, vaccineName: 'V10', appliedOn: '2025-01-01', nextDueOn: '2026-11-12' });
+    n.cancelAllScheduledNotificationsAsync.mockImplementationOnce(async () => {
+      jest.mocked(getCalendars).mockReturnValue([{ ...calendar, timeZone: 'America/New_York' }]);
+    });
+    await requestReminderSync();
+    expect(n.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(2);
+    expect(triggerDates()).toEqual([new Date('2026-11-12T14:00Z')]);
+  });
+
+  it('drops expired triggers and reconciles again if cancellation crosses the cutoff', async () => {
+    createVaccination(db, { petId: addPet().id, vaccineName: 'V10', appliedOn: '2025-01-01', nextDueOn: '2026-11-12' });
+    n.cancelAllScheduledNotificationsAsync.mockImplementationOnce(async () => {
+      jest.setSystemTime(new Date('2026-11-12T12:00Z'));
+    });
+    await requestReminderSync();
+    expect(n.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(2);
+    expect(triggerDates()).toEqual([]);
   });
 
   it('cancels everything and schedules one notification per reminder, at 09:00 local, with the spec texts', async () => {
@@ -274,6 +331,8 @@ describe('ensureNotificationPermission', () => {
     jest.resetAllMocks();
     n.requestPermissionsAsync.mockResolvedValue(granted);
     n.setNotificationChannelAsync.mockResolvedValue(null);
+    n.getAllScheduledNotificationsAsync.mockResolvedValue([]);
+    n.cancelScheduledNotificationAsync.mockResolvedValue(undefined);
     n.cancelAllScheduledNotificationsAsync.mockResolvedValue(undefined);
     n.scheduleNotificationAsync.mockResolvedValue('id');
   });

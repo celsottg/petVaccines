@@ -7,16 +7,14 @@ import { Button } from '@/components/Button';
 import { PetCard } from '@/components/PetCard';
 import { badgeLabel, petDetails } from '@/components/petLabels';
 import { useArchivedCount, usePetSummaries } from '@/data/usePets';
-import { todayLocal } from '@/domain/dates';
 import { petPhotoUri } from '@/services/files';
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 
 export default function PetsScreen() {
   const { colors, spacing, typography } = useTheme();
-  const { summaries, loaded } = usePetSummaries('active');
+  const { summaries, today, loaded } = usePetSummaries('active');
   const archivedCount = useArchivedCount();
-  const today = todayLocal();
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={[styles.flex, { backgroundColor: colors.background }]}>

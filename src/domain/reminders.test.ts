@@ -1,7 +1,8 @@
 import type { Pet, Vaccination } from '@/data/types';
 
 import type { CatalogMatcher } from './current';
-import { earliestReminderDay, planReminders, reminderFireDate } from './reminders';
+import { planReminders } from './reminders';
+import { calendarAt, fireAt } from './zonedDates';
 
 const TODAY = '2026-11-12';
 const noCatalog: CatalogMatcher = () => undefined;
@@ -136,6 +137,7 @@ describe('planReminders', () => {
 });
 
 describe('earliestReminderDay', () => {
+  const earliestReminderDay = (now: Date) => calendarAt(now.getTime(), null).earliestDay;
   it('is today while 09:00 is still ahead', () => {
     expect(earliestReminderDay(new Date(2026, 10, 12, 8, 59, 59))).toBe('2026-11-12');
   });
@@ -150,9 +152,9 @@ describe('earliestReminderDay', () => {
   });
 });
 
-describe('reminderFireDate', () => {
+describe('fireAt', () => {
   it('is 09:00 local on the calendar date, not a UTC instant', () => {
-    const date = reminderFireDate('2026-12-02');
+    const date = new Date(fireAt('2026-12-02', null)!);
     expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([2026, 11, 2, 9]);
     expect(date.toISOString()).toBe('2026-12-02T12:00:00.000Z');
   });

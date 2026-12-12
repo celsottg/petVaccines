@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Pet, PetInput } from '@/data/types';
 import { formatBrDate, maskBrDate, parseOptionalBrDate } from '@/domain/dateInput';
-import { todayLocal } from '@/domain/dates';
+import { readToday } from '@/services/deviceClock';
 import { petInputSchema } from '@/domain/validation';
 import { t } from '@/i18n';
 import { discardFiles } from '@/services/discardFiles';
@@ -79,7 +79,7 @@ export function PetForm({ pet, onSubmit, onSaved, children }: PetFormProps) {
     const birthDate = parseOptionalBrDate(birth);
     if (!birthDate.ok) found.birthOn = dateErrorLabel('invalid_date');
 
-    const result = petInputSchema(todayLocal()).safeParse({
+    const result = petInputSchema(readToday()).safeParse({
       name,
       species,
       breed: breed.trim() || null,

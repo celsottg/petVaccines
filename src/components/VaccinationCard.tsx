@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { WalletEntry } from '@/data/wallet';
-import { todayLocal } from '@/domain/dates';
+import type { IsoDate } from '@/domain/dates';
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 
@@ -10,13 +10,13 @@ import { statusLabel, vaccinationDates } from './vaccinationLabels';
 
 interface VaccinationCardProps {
   entry: WalletEntry;
+  today: IsoDate;
   onPress: () => void;
 }
 
 /** One record in the wallet. The due-date badge only exists for current records of active pets (`entry.status`). */
-export function VaccinationCard({ entry: { vaccination, status, hasAttachments }, onPress }: VaccinationCardProps) {
+export function VaccinationCard({ entry: { vaccination, status, hasAttachments }, today, onPress }: VaccinationCardProps) {
   const { colors, spacing, radius, typography } = useTheme();
-  const today = todayLocal();
   const dates = vaccinationDates(vaccination, status !== null);
   const badges = [
     status ? { status, label: statusLabel(status, vaccination.nextDueOn, today) } : null,

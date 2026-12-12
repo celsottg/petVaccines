@@ -1,3 +1,4 @@
+import { getCalendars } from 'expo-localization';
 import { act, fireEvent } from '@testing-library/react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { renderRouter, screen } from 'expo-router/testing-library';
@@ -134,6 +135,19 @@ describe('Backup screen: restore', () => {
     expect(screen.getByRole('button', { name: 'Lendo o arquivo…' })).toBeBusy();
     await act(async () => finish({ canceled: true, assets: null }));
     expect(importButton()).not.toBeBusy();
+  });
+
+  it('shows the export instant in the device zone before restoring', async () => {
+    const [calendar] = getCalendars();
+    jest.mocked(getCalendars).mockReturnValue([{ ...calendar, timeZone: 'Asia/Tokyo' }]);
+    try {
+      zipContent = withData({ ...sampleBackup(), exportedAt: '2026-11-12T16:03:00.000Z' });
+      await renderBackup();
+      await fireEvent.press(importButton());
+      expect(await screen.findByText(/Backup de 13\/11\/2026/)).toBeOnTheScreen();
+    } finally {
+      jest.mocked(getCalendars).mockReturnValue([calendar]);
+    }
   });
 
   it('summarises the backup before changing anything, with a neutral confirmation on an empty device', async () => {

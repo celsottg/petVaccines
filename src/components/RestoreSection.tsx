@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { FormError } from '@/components/FormError';
 import { useBackupImport } from '@/components/useBackupImport';
 import { formatBrDate } from '@/domain/dateInput';
-import { todayLocal } from '@/domain/dates';
+import { useLocalDate } from '@/data/useToday';
 import { t } from '@/i18n';
 import type { BackupPreview } from '@/services/backup/import';
 import { useTheme } from '@/theme';
@@ -17,11 +17,11 @@ interface Counts {
   photos: number;
 }
 
-function confirmMessage(preview: BackupPreview, device: Counts): string {
+function confirmMessage(preview: BackupPreview, device: Counts, exportedOn: string): string {
   const { counts, missing } = preview;
   const lines = [
     t('backup.import.summary', {
-      date: formatBrDate(todayLocal(new Date(preview.exportedAt))),
+      date: formatBrDate(exportedOn),
       version: preview.appVersion,
       pets: t('backup.petsCount', { count: counts.pets }),
       vaccinations: t('backup.vaccinationsCount', { count: counts.vaccinations }),
@@ -48,6 +48,7 @@ export function RestoreSection({ device }: { device: Counts }) {
   const restore = useBackupImport();
   const busy = restore.reading || restore.applying;
   const { preview } = restore;
+  const exportedOn = useLocalDate(preview?.exportedAt ?? null);
 
   async function confirm() {
     const missing = preview?.missing.length ?? 0;
@@ -70,11 +71,11 @@ export function RestoreSection({ device }: { device: Counts }) {
       />
       <Text style={[typography.caption, { color: colors.textSecondary }]}>{t('backup.import.hint')}</Text>
       <FormError message={restore.error} />
-      {preview ? (
+      {preview && exportedOn ? (
         <ConfirmDialog
           visible={!restore.applying}
           title={t('backup.import.confirmTitle')}
-          message={confirmMessage(preview, device)}
+          message={confirmMessage(preview, device, exportedOn)}
           confirmLabel={hasData(device) ? t('backup.import.confirmReplace') : t('backup.import.confirmRestore')}
           cancelLabel={t('backup.import.cancel')}
           destructive={hasData(device)}

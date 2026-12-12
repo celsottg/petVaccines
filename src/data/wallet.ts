@@ -1,6 +1,6 @@
 import { catalogMatcher } from '@/catalog';
 import { splitCurrent } from '@/domain/current';
-import { todayLocal, type IsoDate } from '@/domain/dates';
+import type { IsoDate } from '@/domain/dates';
 import { getStatus, type VaccinationStatus } from '@/domain/status';
 
 import type { Pet, Vaccination } from './types';
@@ -53,7 +53,7 @@ export function buildWallet(
   vaccinations: Vaccination[],
   attachedIds: ReadonlySet<string>,
   dueSoonDays: number,
-  today: IsoDate = todayLocal(),
+  today: IsoDate,
 ): Wallet {
   const { current, previous } = splitCurrent(vaccinations, catalogMatcher(pet.species));
   const entry = (vaccination: Vaccination, withStatus: boolean): WalletEntry => ({
@@ -80,7 +80,7 @@ export function buildVaccinationDetail(
   siblings: Vaccination[],
   hasAttachments: boolean,
   dueSoonDays: number,
-  today: IsoDate = todayLocal(),
+  today: IsoDate,
 ): VaccinationDetail {
   const { current } = splitCurrent(siblings, catalogMatcher(pet.species));
   const isCurrent = current.some((v) => v.id === vaccination.id);
