@@ -10,3 +10,8 @@ jest.mock('drizzle-orm/expo-sqlite', () => ({
   ...jest.requireActual('drizzle-orm/expo-sqlite'),
   useLiveQuery: (...args) => require('../src/data/testLive').useLiveQuery(...args),
 }));
+
+// Match the device calendar to the local clock set by globalSetup.
+jest.mock('expo-localization', () => ({
+  getCalendars: jest.fn(() => [{ timeZone: 'America/Sao_Paulo' }]),
+}));

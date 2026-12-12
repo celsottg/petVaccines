@@ -1,4 +1,5 @@
 import { act, fireEvent } from '@testing-library/react-native';
+import { getCalendars } from 'expo-localization';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { AppState, type AppStateStatus } from 'react-native';
 
@@ -12,7 +13,6 @@ import { newPet } from '@/data/testHelpers';
 import { createVaccination } from '@/data/vaccinations';
 import { db } from '@/db/client';
 import { pets, settings } from '@/db/schema';
-import * as dates from '@/domain/dates';
 
 jest.mock('@/db/client', () => ({ db: jest.requireActual('@/data/testLive').createLiveTestDb() }));
 jest.mock('@/services/reminders', () => ({ getNotificationPermission: jest.fn().mockResolvedValue('granted') }));
@@ -44,6 +44,12 @@ function dueToday() {
   return { pet, record };
 }
 
+const [defaultCalendar] = getCalendars();
+
+function changeZone(timeZone: string) {
+  jest.mocked(getCalendars).mockReturnValue([{ ...defaultCalendar, timeZone }]);
+}
+
 function observeAppState() {
   const listeners = new Set<(state: AppStateStatus) => void>();
   jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
@@ -63,6 +69,7 @@ describe('local clock changes without database writes', () => {
     setSetting(db, 'last_backup_at', '2026-10-29T15:00:00.000Z');
   });
   afterEach(() => {
+    jest.mocked(getCalendars).mockReturnValue([defaultCalendar]);
     jest.restoreAllMocks();
     jest.useRealTimers();
   });
@@ -81,6 +88,22 @@ describe('local clock changes without database writes', () => {
     expect(screen.getByText('Vence hoje')).toBeOnTheScreen();
   });
 
+  it('reschedules the reminder cutoff in the new zone even if Date still uses the old one', async () => {
+    const emit = observeAppState();
+    jest.setSystemTime(new Date('2026-11-12T13:59:59Z')); // 10:59:59 in São Paulo, 08:59:59 in New York.
+    const { record } = dueToday();
+    await renderRouter(routes, { initialUrl: `/vaccinations/${record.id}` });
+    expect(screen.queryByText('No dia')).toBeNull();
+
+    await emit('background');
+    changeZone('America/New_York');
+    await emit('active');
+    expect(screen.getByText('No dia')).toBeOnTheScreen();
+    await advance();
+    expect(screen.queryByText('No dia')).toBeNull();
+    expect(screen.getByText('Vence hoje')).toBeOnTheScreen();
+  });
+
   it.each(['backup', 'banner', 'first record'])('refreshes the %s after changing zones on the same day', async (view) => {
     const emit = observeAppState();
     const at = '2026-10-29T02:00:00.000Z'; // 28/10 in São Paulo, 29/10 in UTC.
@@ -94,8 +117,8 @@ describe('local clock changes without database writes', () => {
     expect(screen.getByText(view === 'backup' ? '28/10/2026 (há 15 dias)' : warning)).toBeOnTheScreen();
 
     await emit('background');
-    // Simulate UTC at the device calendar boundary without changing the Jest worker's time zone.
-    jest.spyOn(dates, 'todayLocal').mockImplementation((date = new Date()) => date.toISOString().slice(0, 10));
+    // Android can report a new system zone while JavaScript Date still uses the old one.
+    changeZone('UTC');
     await emit('active');
 
     if (view === 'backup') {
