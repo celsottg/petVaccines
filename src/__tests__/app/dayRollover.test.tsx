@@ -1,5 +1,6 @@
 import { act, fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import BackupScreen from '@/app/backup';
 import HomeScreen from '@/app/index';
@@ -11,6 +12,7 @@ import { newPet } from '@/data/testHelpers';
 import { createVaccination } from '@/data/vaccinations';
 import { db } from '@/db/client';
 import { pets, settings } from '@/db/schema';
+import * as dates from '@/domain/dates';
 
 jest.mock('@/db/client', () => ({ db: jest.requireActual('@/data/testLive').createLiveTestDb() }));
 jest.mock('@/services/reminders', () => ({ getNotificationPermission: jest.fn().mockResolvedValue('granted') }));
@@ -34,14 +36,74 @@ async function advance(ms = 1000) {
   });
 }
 
-describe('local midnight without database writes', () => {
+function dueToday() {
+  const pet = newPet(db);
+  const record = createVaccination(db, {
+    petId: pet.id, vaccineName: 'V10', appliedOn: '2025-11-12', nextDueOn: '2026-11-12',
+  });
+  return { pet, record };
+}
+
+function observeAppState() {
+  const listeners = new Set<(state: AppStateStatus) => void>();
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
+    if (type === 'change') listeners.add(listener);
+    return { remove: () => listeners.delete(listener) };
+  });
+  return (state: AppStateStatus) => act(async () => {
+    listeners.forEach((listener) => listener(state));
+  });
+}
+
+describe('local clock changes without database writes', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: new Date('2026-11-13T02:59:59Z'), doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
     db.delete(pets).run();
     db.delete(settings).run();
     setSetting(db, 'last_backup_at', '2026-10-29T15:00:00.000Z');
   });
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  it('removes the same-day reminder at 09:00 while the detail stays open', async () => {
+    jest.setSystemTime(new Date(2026, 10, 12, 8, 59, 59));
+    const { record } = dueToday();
+    await renderRouter(routes, { initialUrl: `/vaccinations/${record.id}` });
+    expect(screen.getByText('No dia')).toBeOnTheScreen();
+    expect(screen.getByText('Vence hoje')).toBeOnTheScreen();
+
+    await advance();
+
+    expect(screen.queryByText('No dia')).toBeNull();
+    expect(screen.getByText('Todas as datas de lembrete já passaram.')).toBeOnTheScreen();
+    expect(screen.getByText('Vence hoje')).toBeOnTheScreen();
+  });
+
+  it.each(['backup', 'banner', 'first record'])('refreshes the %s after changing zones on the same day', async (view) => {
+    const emit = observeAppState();
+    const at = '2026-10-29T02:00:00.000Z'; // 28/10 in São Paulo, 29/10 in UTC.
+    jest.setSystemTime(new Date(at));
+    newPet(db);
+    setSetting(db, 'last_backup_at', view === 'first record' ? null : at);
+    setSetting(db, 'last_change_at', '2026-11-01T15:00:00.000Z');
+    jest.setSystemTime(new Date('2026-11-12T15:00:00Z'));
+    await renderRouter(routes, { initialUrl: view === 'backup' ? '/backup' : '/' });
+    const warning = view === 'first record' ? 'Você ainda não fez backup' : 'Seu último backup tem 15 dias';
+    expect(screen.getByText(view === 'backup' ? '28/10/2026 (há 15 dias)' : warning)).toBeOnTheScreen();
+
+    await emit('background');
+    // Simulate UTC at the device calendar boundary without changing the Jest worker's time zone.
+    jest.spyOn(dates, 'todayLocal').mockImplementation((date = new Date()) => date.toISOString().slice(0, 10));
+    await emit('active');
+
+    if (view === 'backup') {
+      expect(screen.getByText('29/10/2026 (há 14 dias)')).toBeOnTheScreen();
+    } else {
+      expect(screen.queryByText(warning)).toBeNull();
+    }
+  });
 
   it('updates the pet badge, age and backup warning together', async () => {
     const pet = newPet(db, { birthOn: '2024-11-13' });
@@ -58,10 +120,7 @@ describe('local midnight without database writes', () => {
   });
 
   it.each(['wallet', 'detail'])('updates the status and label in the %s', async (page) => {
-    const pet = newPet(db);
-    const record = createVaccination(db, {
-      petId: pet.id, vaccineName: 'V10', appliedOn: '2025-11-12', nextDueOn: '2026-11-12',
-    });
+    const { pet, record } = dueToday();
     const initialUrl = page === 'wallet' ? `/pets/${pet.id}` : `/vaccinations/${record.id}`;
     await renderRouter(routes, { initialUrl });
     expect(screen.getByText('Vence hoje')).toBeOnTheScreen();
@@ -69,6 +128,19 @@ describe('local midnight without database writes', () => {
     await advance();
 
     expect(screen.getByText('Vencida há 1 dia')).toBeOnTheScreen();
+  });
+
+  it('updates the open wallet after several days in the background', async () => {
+    const emit = observeAppState();
+    const { pet } = dueToday();
+    await renderRouter(routes, { initialUrl: `/pets/${pet.id}` });
+    expect(screen.getByText('Vence hoje')).toBeOnTheScreen();
+
+    await emit('background');
+    jest.setSystemTime(new Date(2026, 10, 16, 10));
+    await emit('active');
+
+    expect(screen.getByText('Vencida há 4 dias')).toBeOnTheScreen();
   });
 
   it('updates the age of the last backup', async () => {

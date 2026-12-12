@@ -4,8 +4,7 @@ import { AppState } from 'react-native';
 import { todayLocal, type IsoDate } from '@/domain/dates';
 import { earliestReminderDay, reminderFireDate } from '@/domain/reminders';
 
-// All mounted screens share one timer. Each snapshot is a calendar date, so
-// only reminder previews update at the firing time and only dates at midnight.
+// All mounted screens share one timer. Each subscriber updates only when its calendar date changes.
 const listeners = new Set<() => void>();
 let stop: (() => void) | undefined;
 
@@ -50,6 +49,12 @@ function subscribe(notify: () => void) {
 
 export function useToday(): IsoDate {
   return useSyncExternalStore(subscribe, todayLocal, todayLocal);
+}
+
+/** A time zone change can shift the local day of a past instant even if today stays the same. */
+export function useLocalDate(instant: string | null): IsoDate | null {
+  const read = () => instant === null ? null : todayLocal(new Date(instant));
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 export function useEarliestReminderDay(): IsoDate {
