@@ -1,5 +1,5 @@
 import { act, fireEvent } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 
@@ -68,8 +68,10 @@ describe('Ajustes screen', () => {
 
   it('reads both policies offline and only launches the browser on explicit request', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue(undefined);
-    await renderSettings();
+    // Match the root Stack: a bare Slot unmounts the form on navigation.
+    await renderRouter({ ...routes, _layout: () => <Stack screenOptions={{ animation: 'none' }} /> }, { initialUrl: '/settings' });
     await fireEvent.changeText(dueSoon(), '45');
+    expect(dueSoon().props.value).toBe('45');
     await fireEvent.press(screen.getByRole('link', { name: 'Política de privacidade' }));
     expect(screen).toHavePathname('/privacy');
     expect(screen.getByText('Política de privacidade do Vacinas do Pet')).toBeOnTheScreen();
