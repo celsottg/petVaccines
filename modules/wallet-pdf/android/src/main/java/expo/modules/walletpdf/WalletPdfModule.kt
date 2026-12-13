@@ -165,8 +165,10 @@ private class WalletPages(private val pdf: PdfDocument, private val photos: File
   // `BitmapFactory`'s `inSampleSize` only halves on each step, so it can overshoot the budget by
   // a lot right when the next halving would cross the legibility floor (45 near-square photos on
   // a 45-photo card land on exactly that step). A coarse power-of-two decode gets as close as the
-  // floor allows, cheaply; an exact final scale (still never below the floor) then closes the gap
-  // to the real budget instead of silently giving up and keeping the oversized coarse decode.
+  // floor allows, cheaply, to avoid decoding a much bigger bitmap than needed; an exact final
+  // scale then closes the gap to the real budget. The budget is the hard ceiling (it is what
+  // keeps a large card from exhausting memory), so unlike the coarse step, the final scale is
+  // NOT held to the floor: it can go below it when a card has enough photos to require that.
   private fun decodeBudgeted(file: File, perPhotoBudget: Long): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)
@@ -182,12 +184,12 @@ private class WalletPages(private val pdf: PdfDocument, private val photos: File
       options.inSampleSize *= 2
     }
     val coarse = BitmapFactory.decodeFile(file.path, options) ?: return null
-    val longSide = maxOf(coarse.width, coarse.height)
     val area = coarse.width.toLong() * coarse.height
-    if (area <= perPhotoBudget || longSide <= MIN_PHOTO_SIDE) return coarse
-    val scale = sqrt(perPhotoBudget.toDouble() / area).coerceIn(MIN_PHOTO_SIDE.toDouble() / longSide, 1.0)
-    val targetWidth = maxOf(1, Math.round(coarse.width * scale).toInt())
-    val targetHeight = maxOf(1, Math.round(coarse.height * scale).toInt())
+    if (area <= perPhotoBudget) return coarse
+    val scale = sqrt(perPhotoBudget.toDouble() / area).coerceAtMost(1.0)
+    // Truncated, not rounded: the scaled area must never land above the budget.
+    val targetWidth = maxOf(1, (coarse.width * scale).toInt())
+    val targetHeight = maxOf(1, (coarse.height * scale).toInt())
     return Bitmap.createScaledBitmap(coarse, targetWidth, targetHeight, true).also { scaled ->
       if (scaled !== coarse) coarse.recycle()
     }
