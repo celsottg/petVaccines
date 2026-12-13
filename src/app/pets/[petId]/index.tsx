@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +23,7 @@ import { useTheme } from '@/theme';
 const FILTERS: WalletFilter[] = ['all', 'due_soon', 'overdue'];
 
 export default function WalletScreen() {
+  const router = useRouter();
   const { petId } = useLocalSearchParams<{ petId: string }>();
   const { pet, wallet, today, loaded } = useWallet(petId);
   const { colors, spacing, typography } = useTheme();

@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { NotFound } from '@/components/NotFound';
 import { VaccinationForm } from '@/components/VaccinationForm';
@@ -8,6 +8,7 @@ import { db } from '@/db/client';
 import { t } from '@/i18n';
 
 export default function EditVaccinationScreen() {
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { detail, loaded } = useVaccinationDetail(id);
 

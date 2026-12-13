@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 
 export default function PetsScreen() {
+  const router = useRouter();
   const { colors, spacing, typography } = useTheme();
   const { summaries, today, loaded } = usePetSummaries('active');
   const archivedCount = useArchivedCount();

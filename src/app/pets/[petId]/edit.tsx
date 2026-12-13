@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
@@ -16,6 +16,7 @@ import { discardFiles } from '@/services/discardFiles';
 import { useTheme } from '@/theme';
 
 export default function EditPetScreen() {
+  const router = useRouter();
   const { petId } = useLocalSearchParams<{ petId: string }>();
   const { pet, loaded } = usePet(petId);
   const { spacing } = useTheme();

@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { findCatalogVaccine } from '@/catalog';
 import { NotFound } from '@/components/NotFound';
@@ -11,6 +11,7 @@ import { t } from '@/i18n';
 
 /** `fromVaccinationId` comes from "Registrar reforço": the form starts with that vaccine chosen. */
 export default function NewVaccinationScreen() {
+  const router = useRouter();
   const { petId, fromVaccinationId } = useLocalSearchParams<{ petId: string; fromVaccinationId?: string }>();
   const { pet, loaded } = usePet(petId);
   const sourceState = useVaccinationDetail(fromVaccinationId ?? '');

@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { FlatList, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,6 +15,7 @@ import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 
 export default function ArchivedScreen() {
+  const router = useRouter();
   const { colors, spacing, typography } = useTheme();
   const { summaries, today, loaded } = usePetSummaries('archived');
   const guard = useGuardedAction();

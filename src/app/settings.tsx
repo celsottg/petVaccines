@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { router, Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +25,7 @@ export default function SettingsScreen() {
 }
 
 function SettingsForm({ settings }: { settings: Settings }) {
+  const router = useRouter();
   const { colors, spacing, radius, typography } = useTheme();
   const [dueSoon, setDueSoon] = useState(String(settings.dueSoonDays));
   const [offsets, setOffsets] = useState(settings.reminderOffsetsDays.map(String));

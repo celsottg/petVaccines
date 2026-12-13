@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { Button } from './Button';
 
 /** Shown when the pet or vaccination in the route no longer exists. */
 export function NotFound() {
+  const router = useRouter();
   const { colors, spacing, typography } = useTheme();
 
   return (
