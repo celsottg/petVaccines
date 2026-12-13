@@ -97,9 +97,14 @@ describe('app.json Android backup (Task 12)', () => {
     expect(blocked.filter((name) => /badge|launcher/i.test(name)).length).toBeGreaterThanOrEqual(15);
   });
 
+  it('keeps Metro online in debug and scopes the offline overlay to release', () => {
+    expect(json('app.json').expo.plugins).toContain('./plugins/withOfflineRelease');
+    expect(json('app.json').expo.android.blockedPermissions).not.toContain('android.permission.INTERNET');
+  });
+
   it('keeps the permissions the app needs', () => {
     const blocked: string[] = json('app.json').expo.android.blockedPermissions;
-    for (const needed of ['CAMERA', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'INTERNET']) {
+    for (const needed of ['CAMERA', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE']) {
       expect(blocked).not.toContain(`android.permission.${needed}`);
     }
   });
