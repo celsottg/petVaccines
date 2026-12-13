@@ -36,6 +36,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+          cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npx expo prebuild --no-install --platform android
       - run: ./gradlew :app:processReleaseManifest :app:processDebugManifest --max-workers=2 -x :app:createBundleReleaseJsAndAssets
