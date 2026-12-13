@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, IosAuthorizationStatus, PermissionStatus, SchedulableTriggerInputTypes } from 'expo-notifications';
 import Storage from 'expo-sqlite/kv-store';
+import { requireNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
 import { catalogMatcher } from '@/catalog';
@@ -17,6 +18,7 @@ import { createSerialRunner } from './serialRunner';
 // Device-local, independent of the settings replaced by a wallet restore.
 const PROMPT_KEY = 'android.notificationPromptRequested';
 const CHANNEL_ID = 'reminders';
+let permissionRequest: Promise<boolean> | undefined;
 /** iOS keeps at most 64 scheduled local notifications; stay well under it. */
 const MAX_SCHEDULED = 50;
 
@@ -60,30 +62,31 @@ export async function getNotificationPermission(): Promise<NotificationPermissio
  * earlier answer, either way, is respected and not asked again. When the
  * permission is newly granted the reminders are scheduled right away. Never throws.
  */
-export async function ensureNotificationPermission(): Promise<boolean> {
+export function ensureNotificationPermission(): Promise<boolean> {
+  if (permissionRequest) return permissionRequest;
+  const request = requestNotificationPermission();
+  permissionRequest = request;
+  void request.finally(() => { permissionRequest = undefined; });
+  return request;
+}
+
+async function requestNotificationPermission(): Promise<boolean> {
   try {
     const current = await Notifications.getPermissionsAsync();
     if (isGranted(current)) return true;
     const androidRuntime = Platform.OS === 'android' && Platform.Version >= 33;
-    // Expo SDK 58 also reports DENIED before the first Android prompt because
-    // notifications start disabled. canAskAgain can stay true after a refusal.
-    if (!current.canAskAgain) return false;
-    if (!androidRuntime && current.status !== PermissionStatus.UNDETERMINED) return false;
-
+    if (!androidRuntime && (!current.canAskAgain || current.status !== PermissionStatus.UNDETERMINED)) return false;
+    if (androidRuntime && Storage.getItemSync(PROMPT_KEY)) return false;
     await prepare();
+    let allowed: boolean;
     if (androidRuntime) {
-      // Claim the prompt synchronously so concurrent saves cannot both ask.
-      if (Storage.getItemSync(PROMPT_KEY)) return false;
-      Storage.setItemSync(PROMPT_KEY, '1');
+      const native = requireNativeModule<{ requestAsync(): Promise<'granted' | 'denied' | 'dismissed'> }>('NotificationPermission');
+      const result = await native.requestAsync();
+      if (result === 'denied') Storage.setItemSync(PROMPT_KEY, '1');
+      allowed = result === 'granted';
+    } else {
+      allowed = isGranted(await Notifications.requestPermissionsAsync());
     }
-    let answer: Notifications.NotificationPermissionsStatus;
-    try {
-      answer = await Notifications.requestPermissionsAsync();
-    } catch {
-      if (androidRuntime) Storage.removeItemSync(PROMPT_KEY);
-      return false;
-    }
-    const allowed = isGranted(answer);
     if (allowed) void requestReminderSync();
     return allowed;
   } catch {
