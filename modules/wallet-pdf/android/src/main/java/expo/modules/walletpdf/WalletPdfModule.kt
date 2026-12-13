@@ -1,11 +1,14 @@
 package expo.modules.walletpdf
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.media.ExifInterface
 import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
@@ -47,6 +50,26 @@ private const val MARGIN = 40
 private const val CONTENT = WIDTH - 2 * MARGIN
 private const val BOTTOM = HEIGHT - MARGIN
 private const val PAD = 4
+
+// The trailing "generated on"/"notice" lines, measured: the minimum room they need together so
+// they are never split across pages.
+private const val FOOTER_SPACE = 52
+// The gap drawn between the photos section and the footer.
+private const val FOOTER_GAP = 12
+// Reserved below the last photo so the footer always lands on the same page as it: the footer's
+// own space and the gap before it, plus the `+1` every photo placement nudges `y` by below.
+private const val LAST_PHOTO_RESERVE = FOOTER_SPACE + FOOTER_GAP + 1
+
+// A camera photo is capped at this on its longer side; imported files can exceed it.
+private const val MAX_PHOTO_SIDE = 2048
+// Never shrink a photo's longer side past this to stay within the budget below: legibility of
+// stamps, dates and handwriting matters more than the last few megabytes.
+private const val MIN_PHOTO_SIDE = 768
+// `PdfDocument` keeps every page's pixels in memory until `writeTo()` runs, so a card with many
+// proof photos must bound their TOTAL decoded size, not just each one's. Budgeted at worst-case
+// ARGB_8888 (4 bytes/pixel, in case a rotated photo can't keep the RGB_565 config requested
+// below): ~160 MiB across the whole card regardless of how many photos it holds.
+private const val CARD_PHOTO_PIXEL_BUDGET = 42_000_000L
 
 private class WalletPages(private val pdf: PdfDocument, private val photos: File) {
   private var page: PdfDocument.Page? = null
@@ -118,22 +141,59 @@ private class WalletPages(private val pdf: PdfDocument, private val photos: File
     row(listOf(value), listOf(CONTENT), if (bold) 1 else 0, size, table = false)
   }
 
-  private fun photo(name: String, missing: String, last: Boolean) {
+  // EXIF orientation of a JPEG `BitmapFactory` never applies on its own; a missing or unreadable
+  // tag is treated as already upright.
+  private fun orientationOf(file: File): Int = try {
+    ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+  } catch (error: Exception) {
+    ExifInterface.ORIENTATION_NORMAL
+  }
+
+  // The rotations and mirror reflections EXIF orientation 2-8 can describe.
+  private fun orientationMatrix(orientation: Int): Matrix? = when (orientation) {
+    ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> Matrix().apply { postScale(-1f, 1f) }
+    ExifInterface.ORIENTATION_ROTATE_180 -> Matrix().apply { postRotate(180f) }
+    ExifInterface.ORIENTATION_FLIP_VERTICAL -> Matrix().apply { postRotate(180f); postScale(-1f, 1f) }
+    ExifInterface.ORIENTATION_TRANSPOSE -> Matrix().apply { postRotate(90f); postScale(-1f, 1f) }
+    ExifInterface.ORIENTATION_ROTATE_90 -> Matrix().apply { postRotate(90f) }
+    ExifInterface.ORIENTATION_TRANSVERSE -> Matrix().apply { postRotate(-90f); postScale(-1f, 1f) }
+    ExifInterface.ORIENTATION_ROTATE_270 -> Matrix().apply { postRotate(-90f) }
+    else -> null
+  }
+
+  private fun photo(name: String, missing: String, last: Boolean, totalPhotos: Int) {
     val file = File(photos, name)
-    val bitmap = if (file.parentFile == photos && name.endsWith(".jpg") && file.isFile) {
+    val decoded = if (file.parentFile == photos && name.endsWith(".jpg") && file.isFile) {
       val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
       BitmapFactory.decodeFile(file.path, bounds)
-      // Imported files can be larger than the camera's 2048px limit.
-      val options = BitmapFactory.Options().apply { inSampleSize = 1 }
-      while (maxOf(bounds.outWidth, bounds.outHeight) / options.inSampleSize > 2048) {
+      // Imported files can be larger than the camera's 2048px limit, and (see the budget's own
+      // comment) the whole card's photos must fit a shared memory budget, not just each one.
+      val perPhotoBudget = CARD_PHOTO_PIXEL_BUDGET / maxOf(totalPhotos, 1)
+      val options = BitmapFactory.Options().apply {
+        inSampleSize = 1
+        inPreferredConfig = Bitmap.Config.RGB_565 // proof photos are always opaque JPEGs
+      }
+      while (true) {
+        val side = maxOf(bounds.outWidth, bounds.outHeight) / options.inSampleSize
+        val area = bounds.outWidth.toLong() * bounds.outHeight / (options.inSampleSize.toLong() * options.inSampleSize)
+        val overSide = side > MAX_PHOTO_SIDE
+        val overBudget = area > perPhotoBudget && side / 2 >= MIN_PHOTO_SIDE
+        if (!overSide && !overBudget) break
         options.inSampleSize *= 2
       }
       BitmapFactory.decodeFile(file.path, options)
     } else null
-    if (bitmap == null) return text(missing, 10f)
+    if (decoded == null) return text(missing, 10f)
+    // Orientation is applied before sizing: a 90/270 rotation swaps which side is which, and the
+    // scale-to-fit below must use the upright dimensions.
+    val bitmap = orientationMatrix(orientationOf(file))?.let { matrix ->
+      Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true).also { oriented ->
+        if (oriented !== decoded) decoded.recycle()
+      }
+    } ?: decoded
     try {
       if (BOTTOM - y < 100) nextPage()
-      val available = BOTTOM - y - if (last) 64 else 0
+      val available = BOTTOM - y - if (last) LAST_PHOTO_RESERVE else 0
       val scale = minOf(CONTENT.toFloat() / bitmap.width, available.toFloat() / bitmap.height)
       val left = (WIDTH - bitmap.width * scale) / 2f
       val rect = RectF(left, y.toFloat(), WIDTH - left, y + bitmap.height * scale)
@@ -162,10 +222,10 @@ private class WalletPages(private val pdf: PdfDocument, private val photos: File
         val figure = figures.getJSONObject(i)
         text(card.getString("photosTitle"), 13f, true)
         text(figure.getString("caption"), 11f)
-        photo(figure.getJSONObject("photo").getString("file"), card.getString("photoMissing"), i == figures.length() - 1)
+        photo(figure.getJSONObject("photo").getString("file"), card.getString("photoMissing"), i == figures.length() - 1, figures.length())
       }
-      y += 12
-      if (BOTTOM - y < 52) nextPage()
+      y += FOOTER_GAP
+      if (BOTTOM - y < FOOTER_SPACE) nextPage()
       text(card.getString("generated"), 9f)
       text(card.getString("notice"), 9f)
     } finally {
