@@ -43,3 +43,5 @@ yarn-error.*
 node_modules
 .superpowers/
 coverage/
+
+/modules/*/android/build/

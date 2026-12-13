@@ -23,10 +23,13 @@ class WalletPdfModule : Module() {
     AsyncFunction("render") { json: String ->
       val file = File.createTempFile("wallet-", ".pdf", appContext.cacheDirectory)
       try {
-        PdfDocument().use { document ->
+        val document = PdfDocument()
+        try {
           val photos = File(appContext.persistentFilesDirectory, "photos")
           WalletPages(document, photos).draw(JSONObject(json))
           file.outputStream().use { document.writeTo(it) }
+        } finally {
+          document.close()
         }
         Uri.fromFile(file).toString()
       } catch (error: Throwable) {
