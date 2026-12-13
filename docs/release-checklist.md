@@ -87,7 +87,7 @@ Consolidação dos testes em aparelho físico que as issues abertas descrevem. A
 
 ### Lembretes e notificações ([#12](https://github.com/celsottg/petVaccines/issues/12))
 
-Os testes automatizados usam um substituto do módulo de notificações, então a entrega real, o diálogo de permissão e o horário de chegada nunca foram exercitados.
+O Jest simula o módulo de notificações. Os [fluxos do Maestro](../.maestro/README.md) permitem testar o diálogo do Android com `PROMPT=allow` e `PROMPT=deny`. Confirme também os itens abaixo em aparelho físico, incluindo a entrega e o horário de chegada.
 
 Entrega:
 - [ ] Registrar uma vacina com próxima dose para daqui a 7 dias.
