@@ -145,10 +145,10 @@ A issue também lista a repetição dos envios no iOS; isso pertence ao release 
 
 ## Publicar a política de privacidade
 
-1. Revise os dados do responsável, o tratamento de e-mails, as permissões e a vigência nas versões em [português](privacy-policy.md) e [inglês](privacy-policy.en.md). Para conferir a prévia local, use Node.js 24 e execute `out=$(mktemp -d) && bash docs/privacy/build.sh "$out" && echo "$out/privacidade/index.html"` na raiz do projeto. Abra o arquivo indicado.
+1. Revise os dados do responsável, o tratamento de e-mails, as permissões e a vigência nas versões em [português](privacy-policy.md) e [inglês](privacy-policy.en.md). Para conferir a prévia local, use Node.js 24 e execute `out=$(mktemp -d) && bash docs/privacy/build.sh "$out" && echo "$out/index.html"` na raiz do projeto. Abra o arquivo indicado e confira se ele redireciona para a política em português.
 2. Após o merge, na primeira publicação, selecione **Settings → Pages → Build and deployment → Source → GitHub Actions** no repositório. O site deste repositório será dedicado à política. A publicação substitui o conteúdo anterior do site.
 3. Em **Actions → Publish privacy policy → Run workflow**, escolha `main`. Aguarde o deploy. O fluxo é manual, inclusive nas atualizações.
-4. Abra [a política](https://celsottg.github.io/petVaccines/privacidade/) em janela anônima e pelo link **Ajustes e sobre → Política de privacidade** do app. Confira o acesso sem login, a data, o contato e a troca de idioma nos dois sentidos. Se a URL mudar, atualize o app, o teste de Ajustes e este documento antes do release.
+4. Confirme em janela anônima que a [página inicial](https://celsottg.github.io/petVaccines/) redireciona para a política em português. Abra [a política](https://celsottg.github.io/petVaccines/privacidade/) em janela anônima e pelo link **Ajustes e sobre → Política de privacidade** do app. Confira o acesso sem login, a data, o contato e a troca de idioma nos dois sentidos. Se a URL mudar, atualize o app, o teste de Ajustes e este documento antes do release.
 5. Use `https://celsottg.github.io/petVaccines/privacidade/` no campo de política de privacidade do Play Console somente após confirmar que a página está acessível. Confira se a seção de segurança dos dados reflete também o comportamento dos SDKs no build de produção.
 
 ## Build e publicação

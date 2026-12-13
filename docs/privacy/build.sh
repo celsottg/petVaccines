@@ -36,3 +36,19 @@ HTML
 
 render pt-BR docs/privacy-policy.md index.html
 render en docs/privacy-policy.en.md en.html
+
+# Keep the redirect relative to the project path, including in an extracted ZIP.
+cat > "$out/index.html" <<'HTML'
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0; url=privacidade/index.html">
+  <title>Política de privacidade do Vacinas do Pet</title>
+</head>
+<body>
+  <a href="privacidade/index.html">Abrir a política de privacidade do Vacinas do Pet</a>
+</body>
+</html>
+HTML

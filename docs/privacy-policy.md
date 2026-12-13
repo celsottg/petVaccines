@@ -16,7 +16,7 @@ O responsável pelo app é **Celso Tadeu Terra Gonçalves**. Para falar sobre pr
 
 ## Fotos e lembretes
 
-Ao tocar em **Tirar foto**, você pode autorizar a câmera. Se preferir, use **Escolher da galeria**. O seletor do sistema entrega a imagem escolhida sem dar ao app acesso geral à galeria. O app grava uma cópia em JPEG, com até 2.048 pixels no lado maior, sem solicitar os metadados da foto original. A imagem na galeria permanece como estava.
+Ao tocar em **Tirar foto**, você pode autorizar a câmera. Se preferir, use **Escolher da galeria**. O seletor do sistema entrega a imagem escolhida sem dar ao app acesso geral à galeria. O app grava uma cópia em JPEG de cada foto que você tira ou escolhe por essas opções, com até 2.048 pixels no lado maior, sem solicitar os metadados da foto original. A imagem na galeria permanece como estava.
 
 No Android 13 ou posterior, o app pede permissão para enviar notificações ao salvar a primeira vacina com próxima dose. O aparelho agenda os lembretes localmente para as 9h, sem servidor de notificações. **O nome do pet e o da vacina podem aparecer na tela bloqueada.** Você pode ocultar o conteúdo ou desativar as notificações nos ajustes do Android. A carteira funciona mesmo se você negar as permissões.
 
@@ -28,7 +28,9 @@ As bibliotecas do app declaram permissões de rede (`INTERNET` e `ACCESS_NETWORK
 
 O app gera esses arquivos no aparelho. Você escolhe no menu do sistema onde salvar ou com quem compartilhar. A pessoa ou o serviço escolhido recebe uma cópia e pode guardá-la conforme suas próprias práticas. Confira o destinatário e proteja os arquivos.
 
-Para restaurar um backup, escolha um arquivo de confiança. O app o lê no aparelho e, após sua confirmação, substitui os dados atuais pelos do arquivo. O backup automático do Android na nuvem está desativado para o app. Alguns fabricantes permitem transferência direta entre aparelhos durante a configuração de um novo celular.
+Para restaurar um backup, escolha um arquivo de confiança. O app o lê no aparelho e, após sua confirmação, substitui os dados atuais pelos do arquivo. Na restauração, o app copia as fotos do ZIP sem reprocessá-las. Elas mantêm a resolução e os metadados presentes no arquivo.
+
+O backup automático do Android na nuvem está desativado para o app. Alguns fabricantes permitem transferência direta entre aparelhos durante a configuração de um novo celular.
 
 ## Por quanto tempo os dados ficam e como apagá-los
 

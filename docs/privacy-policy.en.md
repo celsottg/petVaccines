@@ -16,7 +16,7 @@ Effective December 13, 2026
 
 ## Photos and reminders
 
-When you tap **Tirar foto** (Take a photo), you can allow camera access. Alternatively, use **Escolher da galeria** (Choose from gallery). The system picker provides the selected image without giving the app general access to your gallery. The app saves a JPEG copy up to 2,048 pixels on its longest side without requesting the original metadata. The image in your gallery remains unchanged.
+When you tap **Tirar foto** (Take a photo), you can allow camera access. Alternatively, use **Escolher da galeria** (Choose from gallery). The system picker provides the selected image without giving the app general access to your gallery. The app saves a JPEG copy of each photo you take or select this way, up to 2,048 pixels on its longest side without requesting the original metadata. The image in your gallery remains unchanged.
 
 On Android 13 and later, the app requests notification permission when you first save a vaccination with a next dose date. Your device schedules reminders locally for 9 a.m. without a push notification server. **Your pet’s name and the vaccine name may appear on your lock screen.** You can hide the content or turn off notifications in Android settings. You can use the vaccination card even if you decline permissions.
 
@@ -28,7 +28,9 @@ App libraries declare network permissions (`INTERNET` and `ACCESS_NETWORK_STATE`
 
 The app creates these files on your device. You choose where to save them or whom to share them with in the system share menu. The person or service you choose receives a copy and may keep it under their own practices. Check the recipient and protect your files.
 
-To restore a backup, select a file you trust. The app reads it on your device and replaces your current data with the file’s contents after you confirm. Android’s automatic cloud backup is disabled for the app. Some manufacturers allow direct transfers between devices when setting up a new phone.
+To restore a backup, select a file you trust. The app reads it on your device and replaces your current data with the file’s contents after you confirm. During a restore, the app copies photos from the ZIP file without reprocessing them. They retain the resolution and any metadata stored in the file.
+
+Android’s automatic cloud backup is disabled for the app. Some manufacturers allow direct transfers between devices when setting up a new phone.
 
 ## How long data stays and how to delete it
 
