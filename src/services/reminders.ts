@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, IosAuthorizationStatus, PermissionStatus, SchedulableTriggerInputTypes } from 'expo-notifications';
+import Storage from 'expo-sqlite/kv-store';
 import { Platform } from 'react-native';
 
 import { catalogMatcher } from '@/catalog';
@@ -13,6 +14,8 @@ import { t } from '@/i18n';
 import { readClock } from './deviceClock';
 import { createSerialRunner } from './serialRunner';
 
+// Device-local, independent of the settings replaced by a wallet restore.
+const PROMPT_KEY = 'android.notificationPromptRequested';
 const CHANNEL_ID = 'reminders';
 /** iOS keeps at most 64 scheduled local notifications; stay well under it. */
 const MAX_SCHEDULED = 50;
@@ -59,10 +62,27 @@ export async function getNotificationPermission(): Promise<NotificationPermissio
  */
 export async function ensureNotificationPermission(): Promise<boolean> {
   try {
-    const current = await getNotificationPermission();
-    if (current !== 'undetermined') return current === 'granted';
+    const current = await Notifications.getPermissionsAsync();
+    if (isGranted(current)) return true;
+    const androidRuntime = Platform.OS === 'android' && Platform.Version >= 33;
+    // Expo SDK 58 also reports DENIED before the first Android prompt because
+    // notifications start disabled. canAskAgain can stay true after a refusal.
+    if (!current.canAskAgain) return false;
+    if (!androidRuntime && current.status !== PermissionStatus.UNDETERMINED) return false;
+
     await prepare();
-    const answer = await Notifications.requestPermissionsAsync();
+    if (androidRuntime) {
+      // Claim the prompt synchronously so concurrent saves cannot both ask.
+      if (Storage.getItemSync(PROMPT_KEY)) return false;
+      Storage.setItemSync(PROMPT_KEY, '1');
+    }
+    let answer: Notifications.NotificationPermissionsStatus;
+    try {
+      answer = await Notifications.requestPermissionsAsync();
+    } catch {
+      if (androidRuntime) Storage.removeItemSync(PROMPT_KEY);
+      return false;
+    }
     const allowed = isGranted(answer);
     if (allowed) void requestReminderSync();
     return allowed;
