@@ -16,7 +16,7 @@ import { readClock } from './deviceClock';
 import { createSerialRunner } from './serialRunner';
 
 // Device-local, independent of the settings replaced by a wallet restore.
-const PROMPT_KEY = 'android.notificationPromptRequested';
+const PROMPT_KEY = 'android.notificationPermissionDenied';
 const CHANNEL_ID = 'reminders';
 let permissionRequest: Promise<boolean> | undefined;
 /** iOS keeps at most 64 scheduled local notifications; stay well under it. */

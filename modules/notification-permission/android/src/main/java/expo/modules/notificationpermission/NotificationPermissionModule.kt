@@ -6,6 +6,7 @@ import androidx.core.app.ActivityCompat
 import com.facebook.react.modules.core.PermissionAwareActivity
 import com.facebook.react.modules.core.PermissionListener
 import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -19,7 +20,6 @@ class NotificationPermissionModule : Module() {
       if (activity == null || permissionActivity == null) {
         promise.reject("ERR_NO_ACTIVITY", "No permission-aware activity", null)
       } else {
-        activity.runOnUiThread {
           val permission = Manifest.permission.POST_NOTIFICATIONS
           if (ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)) {
             promise.resolve("denied")
@@ -34,8 +34,7 @@ class NotificationPermissionModule : Module() {
               true
             })
           }
-        }
       }
-    }
+    }.runOnQueue(Queues.MAIN)
   }
 }

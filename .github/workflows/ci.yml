@@ -39,6 +39,6 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npx expo prebuild --no-install --platform android
-      - run: NODE_ENV=production ./gradlew :wallet-pdf:compileReleaseKotlin :wallet-pdf:testDebugUnitTest :app:processReleaseManifest :app:processDebugManifest --max-workers=2
+      - run: NODE_ENV=production ./gradlew :notification-permission:compileReleaseKotlin :wallet-pdf:compileReleaseKotlin :wallet-pdf:testDebugUnitTest :app:processReleaseManifest :app:processDebugManifest --max-workers=2
         working-directory: android
       - run: node scripts/check-android-manifests.js
