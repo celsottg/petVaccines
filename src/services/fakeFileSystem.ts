@@ -19,7 +19,9 @@ function join(parts: Part[]): string {
 const nameOf = (uri: string) => uri.slice(uri.lastIndexOf('/') + 1);
 
 class FakeFile {
-  readonly uri: string;
+  // Mutable like the real `File`: a successful `move()` repoints the same instance at the
+  // destination instead of returning a new one.
+  uri: string;
   constructor(...parts: Part[]) {
     this.uri = join(parts);
   }
@@ -76,6 +78,7 @@ class FakeFile {
     if (files.has(destination.uri)) throw new Error(`Destination already exists: ${destination.uri}`);
     files.delete(this.uri);
     files.set(destination.uri, entry);
+    this.uri = destination.uri;
     return Promise.resolve();
   }
 }

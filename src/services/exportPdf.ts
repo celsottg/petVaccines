@@ -70,15 +70,19 @@ export async function exportPetPdf(petId: string): Promise<void> {
   const uri = await printCard({ pet, vaccinations: records, photos, generatedOn, labels: cardLabels() });
   const printed = new File(uri);
   const target = new File(Paths.cache, pdfFileName(pet.name, generatedOn));
+  // `move()` repoints `printed` at `target`'s URI on success, so cleaning up a later failure by
+  // `printed` would delete `target` instead; the original URI is kept for that case.
+  const printedUri = printed.uri;
   try {
     // The renderer returns a temporary file. Give it a readable name for sharing.
     removeQuietly(target);
     await printed.move(target);
     await Sharing.shareAsync(target.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+    // Shared successfully: `target` is left in the cache for the receiving app to keep reading,
+    // and the next export's `removeEarlierExports()` clears it.
   } catch (failure) {
+    removeQuietly(new File(printedUri));
     removeQuietly(target);
     throw failure;
-  } finally {
-    removeQuietly(printed);
   }
 }
