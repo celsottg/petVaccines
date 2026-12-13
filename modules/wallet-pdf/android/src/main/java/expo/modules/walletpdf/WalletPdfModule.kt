@@ -60,16 +60,6 @@ private const val FOOTER_GAP = 12
 // own space and the gap before it, plus the `+1` every photo placement nudges `y` by below.
 private const val LAST_PHOTO_RESERVE = FOOTER_SPACE + FOOTER_GAP + 1
 
-// A camera photo is capped at this on its longer side; imported files can exceed it.
-private const val MAX_PHOTO_SIDE = PhotoBudget.MAX_PHOTO_SIDE
-// Never shrink a photo's longer side past this to stay within the budget below: legibility of
-// stamps, dates and handwriting matters more than the last few megabytes.
-private const val MIN_PHOTO_SIDE = PhotoBudget.MIN_PHOTO_SIDE
-// `PdfDocument` keeps every page's pixels in memory until `writeTo()` runs, so a card with many
-// proof photos must bound their TOTAL decoded size, not just each one's. Budgeted at worst-case
-// ARGB_8888 (4 bytes/pixel, in case a rotated photo can't keep the RGB_565 config requested
-// below): ~160 MiB across the whole card regardless of how many photos it holds.
-
 private class WalletPages(private val pdf: PdfDocument, private val photos: File) {
   private var page: PdfDocument.Page? = null
   private var y = MARGIN

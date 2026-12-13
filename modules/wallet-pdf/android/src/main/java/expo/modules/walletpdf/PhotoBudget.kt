@@ -10,8 +10,19 @@ internal data class PhotoDecodePlan(
 
 /** Pure sizing math shared by the Android decoder and JVM regression tests. */
 internal object PhotoBudget {
+  // `PdfDocument` keeps every page's pixels in memory until `writeTo()` runs, so a card with
+  // many proof photos must bound their TOTAL decoded pixel count, not just each one's — this is
+  // a budget on decoded pixels, not a target for measured process RSS, which also carries the
+  // rest of the app and whatever the platform keeps beyond this module's own allocations.
+  // Budgeted at worst-case ARGB_8888 (4 bytes/pixel, in case a rotated photo can't keep the
+  // RGB_565 config requested below): ~160 MiB across the whole card regardless of photo count.
   const val CARD_PIXEL_BUDGET = 42_000_000L
+  // A camera photo is capped at this on its longer side; imported files can exceed it.
   const val MAX_PHOTO_SIDE = 2048
+  // Floor for the CHEAP, coarse power-of-two decode step only (plan()'s sampling loop): never
+  // decode coarser than this, so the exact final scale below never starts from a much bigger
+  // bitmap than it needs. The budget above is the hard ceiling, so the final scale (fitDecoded())
+  // is not held to this floor — it can land a photo below 768px when enough photos require it.
   const val MIN_PHOTO_SIDE = 768
 
   fun plan(width: Int, height: Int, perPhotoBudget: Long): PhotoDecodePlan {
