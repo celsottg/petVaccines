@@ -319,6 +319,32 @@ describe('applyBackup', () => {
     expect(getSettings(db)).toMatchObject({ dueSoonDays: 30, lastBackupAt: preview.exportedAt, lastChangeAt: preview.exportedAt });
   });
 
+  it('waits for each photo move to finish before replacing the database', async () => {
+    oldDevice();
+    const preview = await read();
+    let finishMove!: () => void;
+    const moveFinished = new Promise<void>((resolve) => { finishMove = resolve; });
+    const originalMove = File.prototype.move;
+    jest.spyOn(File.prototype as never, 'move').mockImplementation(function (this: File, ...args: never[]) {
+      return (async () => {
+        await moveFinished;
+        return (originalMove as (...values: never[]) => unknown).apply(this, args);
+      })() as never;
+    } as never);
+
+    const importing = applyBackup(preview);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(db.select().from(pets).all().map((pet) => pet.name)).toContain('Old');
+    expect(db.select().from(pets).all().map((pet) => pet.name)).not.toContain('Thor');
+
+    finishMove();
+    await importing;
+
+    expect(db.select().from(pets).all().map((pet) => pet.name)).toContain('Thor');
+  });
+
   it('stores now instead of an exportedAt in the future', async () => {
     zipContent['data.json'] = JSON.stringify({ ...sampleBackup(), exportedAt: '2031-01-01T00:00:00.000Z' });
     const preview = await read();

@@ -1,34 +1,19 @@
 import { eq, inArray } from 'drizzle-orm';
 import { File, Paths } from 'expo-file-system';
-import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
 import { db } from '@/db/client';
 import { attachments, pets, vaccinations } from '@/db/schema';
 import { readToday } from '@/services/deviceClock';
 
-import { photoUri } from './files';
-import { buildCardHtml, pdfFileName, type CardPhoto } from './pdf';
+import { pdfFileName } from './pdf';
+import { printCard } from './printCard';
 import { cardLabels } from './pdfLabels';
 import { SHARING_UNAVAILABLE } from './sharingError';
 
 /** Error messages the screen tells apart from a generic failure. */
 export const PET_NOT_FOUND = 'PET_NOT_FOUND';
 export { SHARING_UNAVAILABLE };
-
-// A4 at 72 ppi, the unit `expo-print` uses; the default is US Letter.
-const PAGE_WIDTH = 595;
-const PAGE_HEIGHT = 842;
-
-/** The stored photos are always JPEG (`photos.ts` re-encodes them). `null` when the file cannot be read. */
-async function readDataUri(name: string): Promise<string | null> {
-  try {
-    const base64 = await new File(photoUri(name)).base64();
-    return `data:image/jpeg;base64,${base64}`;
-  } catch {
-    return null;
-  }
-}
 
 // The files are only copies in the cache; failing to delete one must never fail the export.
 function removeQuietly(file: File) {
@@ -79,28 +64,25 @@ export async function exportPetPdf(petId: string): Promise<void> {
         .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1))
     : [];
 
-  // Memory is NOT bounded: every photo (up to 3 per record, each up to 2048 px, so a few
-  // hundred KB to a few MB) ends up base64-encoded inside one HTML string. They are read
-  // one at a time, but the string and the print WebView hold them all. Dropping photos is a
-  // product decision that has not been made, so there is deliberately no cap here.
-  const photos: CardPhoto[] = [];
-  for (const row of rows) photos.push({ vaccinationId: row.vaccinationId, dataUri: await readDataUri(row.file) });
-
   const generatedOn = readToday();
-  const html = buildCardHtml({ pet, vaccinations: records, photos, generatedOn, labels: cardLabels() });
-
   removeEarlierExports();
-  const printed = new File((await Print.printToFileAsync({ html, width: PAGE_WIDTH, height: PAGE_HEIGHT })).uri);
+  const photos = rows.map(({ vaccinationId, file }) => ({ vaccinationId, file }));
+  const uri = await printCard({ pet, vaccinations: records, photos, generatedOn, labels: cardLabels() });
+  const printed = new File(uri);
   const target = new File(Paths.cache, pdfFileName(pet.name, generatedOn));
+  // `move()` repoints `printed` at `target`'s URI on success, so cleaning up a later failure by
+  // `printed` would delete `target` instead; the original URI is kept for that case.
+  const printedUri = printed.uri;
   try {
-    // `expo-print` names the file randomly; the share sheet shows the name, so give it a readable one.
+    // The renderer returns a temporary file. Give it a readable name for sharing.
     removeQuietly(target);
     await printed.move(target);
     await Sharing.shareAsync(target.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+    // Shared successfully: `target` is left in the cache for the receiving app to keep reading,
+    // and the next export's `removeEarlierExports()` clears it.
   } catch (failure) {
+    removeQuietly(new File(printedUri));
     removeQuietly(target);
     throw failure;
-  } finally {
-    removeQuietly(printed);
   }
 }

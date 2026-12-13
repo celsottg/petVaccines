@@ -1,6 +1,11 @@
+import { requireNativeModule } from 'expo';
+
 import type { Pet, Vaccination } from '@/data/types';
 
 import { buildCardHtml, CARD_LABEL_KEYS, pdfFileName } from './pdf';
+import { printCard } from './printCard.android';
+
+jest.mock('expo', () => ({ requireNativeModule: jest.fn() }));
 
 const labels = Object.fromEntries(CARD_LABEL_KEYS.map((key) => [key, `L:${key}`]));
 Object.assign(labels, {
@@ -295,5 +300,36 @@ describe('pdfFileName', () => {
   it('falls back to "pet" when nothing is left', () => {
     expect(pdfFileName('🐶', '2026-11-13')).toBe('carteira-pet-2026-11-13.pdf');
     expect(pdfFileName('  ', '2026-11-13')).toBe('carteira-pet-2026-11-13.pdf');
+  });
+});
+
+describe('Android offline PDF', () => {
+  it('renders plain fields and ordered local photo references without loading HTML', async () => {
+    const render = jest.fn().mockResolvedValue('file:///cache/wallet.pdf');
+    jest.mocked(requireNativeModule).mockReturnValue({ render });
+    const old = vaccination({ vaccineName: 'A & B', appliedOn: '2025-03-01' });
+    const recent = vaccination({ vaccineName: '<V10>', batch: null });
+    const input = {
+      pet: { ...pet, status: 'archived' as const, archivedReason: 'deceased' as const },
+      vaccinations: [old, recent],
+      photos: [{ vaccinationId: old.id, file: 'a.jpg' }, { vaccinationId: recent.id, file: 'b.jpg' }],
+      labels,
+      generatedOn: '2026-11-13',
+    };
+    expect(await printCard(input)).toBe('file:///cache/wallet.pdf');
+    expect(requireNativeModule).toHaveBeenCalledWith('WalletPdf');
+    const [payload] = render.mock.calls[0];
+    const card = JSON.parse(payload);
+    expect(card.profile[0]).toEqual(['L:name', 'Thor']);
+    expect(card.archived).toBe('Carteira encerrada: Faleceu');
+    expect(card.columns).toHaveLength(7);
+    expect(card.records[0]).toEqual(['<V10>', '18/03/2026', '18/03/2027', '—', 'Zoetis', 'Ana Souza', 'CRMV-SP 12345']);
+    expect(card.figures).toEqual([
+      { caption: '<V10> — 18/03/2026', photo: input.photos[1] },
+      { caption: 'A & B — 01/03/2025', photo: input.photos[0] },
+    ]);
+    expect(card.generated).toBe('Gerado em 13/11/2026');
+    expect(card.notice).toBe(labels.notice);
+    expect(payload).not.toMatch(/<!DOCTYPE|data:image|Sem reação|Clínica Pet/);
   });
 });

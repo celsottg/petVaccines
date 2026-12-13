@@ -20,13 +20,13 @@ Ao tocar em **Tirar foto**, você pode autorizar a câmera. Se preferir, use **E
 
 No Android 13 ou posterior, o app pede permissão para enviar notificações ao salvar a primeira vacina com próxima dose. O aparelho agenda os lembretes localmente para as 9h, sem servidor de notificações. **O nome do pet e o da vacina podem aparecer na tela bloqueada.** Você pode ocultar o conteúdo ou desativar as notificações nos ajustes do Android. A carteira funciona mesmo se você negar as permissões.
 
-As bibliotecas do app declaram permissões de rede (`INTERNET` e `ACCESS_NETWORK_STATE`), mas o app não as usa para transmitir seus registros. O Android também pode reativar lembretes após reiniciar (`RECEIVE_BOOT_COMPLETED`), manter o aparelho ativo por instantes (`WAKE_LOCK`) e vibrar (`VIBRATE`). As permissões de câmera e notificações são `CAMERA` e `POST_NOTIFICATIONS`.
+A versão distribuída para Android não tem permissão para abrir conexões com a internet. A permissão `ACCESS_NETWORK_STATE` permite consultar o estado da conexão. O app usa os emojis do sistema sem solicitar o download de fontes. O Android também pode reativar lembretes após reiniciar (`RECEIVE_BOOT_COMPLETED`), manter o aparelho ativo por instantes (`WAKE_LOCK`) e vibrar (`VIBRATE`). As permissões de câmera e notificações são `CAMERA` e `POST_NOTIFICATIONS`.
 
 ## PDF, backup e compartilhamento
 
 **Exportar PDF** gera a carteira de um pet com suas vacinas e os comprovantes disponíveis. **Fazer backup agora** cria um arquivo ZIP com todos os pets, inclusive os que tiveram baixa, os registros, as preferências e as fotos disponíveis. **O ZIP não é criptografado.** Quem tiver o arquivo poderá ler seu conteúdo.
 
-O app gera esses arquivos no aparelho. Você escolhe no menu do sistema onde salvar ou com quem compartilhar. A pessoa ou o serviço escolhido recebe uma cópia e pode guardá-la conforme suas próprias práticas. Confira o destinatário e proteja os arquivos.
+O app gera esses arquivos no aparelho. Você escolhe no menu do sistema onde salvar ou com quem compartilhar. A pessoa ou o serviço escolhido recebe uma cópia e pode guardá-la conforme suas próprias práticas. O aplicativo escolhido pode usar a internet, inclusive para acessar arquivos na nuvem. Confira o destinatário e proteja os arquivos.
 
 Para restaurar um backup, escolha um arquivo de confiança. O app o lê no aparelho e, após sua confirmação, substitui os registros atuais pelos do arquivo.
 
@@ -42,7 +42,7 @@ Arquivos temporários, inclusive PDFs e backups, podem permanecer no cache. Na p
 
 ## Navegação e contato
 
-Em **Ajustes e sobre**, os links desta política e do [código-fonte](https://github.com/celsottg/petVaccines) abrem no navegador quando você toca neles. O app não inclui dados da carteira nos links. O GitHub hospeda as páginas e registra o endereço IP de quem visita o GitHub Pages para segurança. Consulte a [política de privacidade do GitHub](https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement).
+Em **Ajustes e sobre**, você pode ler esta política sem internet. A cópia no app corresponde à versão instalada. Se você escolher abrir a política online ou o [código-fonte](https://github.com/celsottg/petVaccines), o navegador acessará a internet. O app não inclui dados da carteira nos links. O GitHub hospeda as páginas e registra o endereço IP de quem visita o GitHub Pages para segurança. Consulte a [política de privacidade do GitHub](https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement).
 
 Se você enviar um e-mail, o responsável recebe seu endereço, nome de exibição e o conteúdo que você decidir enviar. Esses dados passam pelos serviços de e-mail e são usados para responder e acompanhar o pedido. As mensagens são mantidas pelo tempo necessário ao atendimento e ao cumprimento de obrigações legais. Evite enviar backups, fotos ou comprovantes e não publique dados pessoais nas discussões públicas do projeto.
 
@@ -50,4 +50,4 @@ Se você enviar um e-mail, o responsável recebe seu endereço, nome de exibiç�
 
 Para exercer os direitos previstos no [art. 18 da LGPD](https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html), escreva para [contato@simplifica.systems](mailto:contato@simplifica.systems). Você pode, por exemplo, pedir confirmação de tratamento, acesso, correção, informações sobre compartilhamento e, quando aplicável, exclusão de dados ou revogação do consentimento. O responsável só pode atender diretamente a pedidos sobre dados que tenha recebido.
 
-O app é destinado a tutores de animais e não é dirigido a crianças. Se esta política mudar, a nova versão ficará neste endereço com a data de vigência atualizada.
+O app é destinado a tutores de animais e não é dirigido a crianças. Se esta política mudar, a nova versão ficará disponível na página online da política com a data de vigência atualizada.

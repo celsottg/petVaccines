@@ -1,9 +1,10 @@
-import { fireEvent } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { act, fireEvent } from '@testing-library/react-native';
+import { router, Stack } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 
 import HomeScreen from '@/app/index';
+import PrivacyScreen from '@/app/privacy';
 import SettingsScreen from '@/app/settings';
 import { getSettings, setSetting } from '@/data/settings';
 import { db } from '@/db/client';
@@ -12,7 +13,7 @@ import { pets, settings } from '@/db/schema';
 jest.mock('@/db/client', () => ({ db: jest.requireActual('@/data/testLive').createLiveTestDb() }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' } } }));
 
-const routes = { index: HomeScreen, settings: SettingsScreen, 'pets/new': () => null, archived: () => null };
+const routes = { index: HomeScreen, privacy: PrivacyScreen, settings: SettingsScreen, 'pets/new': () => null, archived: () => null };
 const renderSettings = () => renderRouter(routes, { initialUrl: '/settings' });
 const dueSoon = () => screen.getByLabelText('Prazo de "vence em breve" (dias)');
 const offset = (index: number) => screen.getByLabelText(`Antecedência ${index} (dias)`);
@@ -65,10 +66,39 @@ describe('Ajustes screen', () => {
     ).toBeOnTheScreen();
   });
 
-  it.each([
-    ['Abrir o repositório no navegador', 'https://github.com/celsottg/petVaccines'],
-    ['Política de privacidade', 'https://celsottg.github.io/petVaccines/privacidade/'],
-  ])('opens %s only on request and recovers from a browser error', async (name, url) => {
+  it('reads both policies offline and only launches the browser on explicit request', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue(undefined);
+    // Match the root Stack: a bare Slot unmounts the form on navigation.
+    await renderRouter({ ...routes, _layout: () => <Stack screenOptions={{ animation: 'none' }} /> }, { initialUrl: '/settings' });
+    await fireEvent.changeText(dueSoon(), '45');
+    expect(dueSoon().props.value).toBe('45');
+    await fireEvent.press(screen.getByRole('link', { name: 'Política de privacidade' }));
+    expect(screen).toHavePathname('/privacy');
+    expect(screen.getByText('Política de privacidade do Vacinas do Pet')).toBeOnTheScreen();
+    expect(screen.getByText(/não tem permissão para abrir conexões/)).toBeOnTheScreen();
+    expect(screen.getByText(/art. 18 da LGPD/)).toBeOnTheScreen();
+    expect(screen.getAllByText(/contato@simplifica.systems/)).toHaveLength(2);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'English' }));
+    expect(screen.getByText('Vacinas do Pet privacy policy')).toBeOnTheScreen();
+    expect(screen.getByText(/does not have permission to open internet/)).toBeOnTheScreen();
+    expect(screen.getByText(/Article 18/)).toBeOnTheScreen();
+    expect(open).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Open online version in browser' }));
+    expect(open).toHaveBeenLastCalledWith('https://celsottg.github.io/petVaccines/privacidade/en.html');
+    await fireEvent.press(screen.getByRole('button', { name: 'Português' }));
+    await fireEvent.press(screen.getByRole('link', { name: 'Abrir versão online no navegador' }));
+    expect(open).toHaveBeenLastCalledWith('https://celsottg.github.io/petVaccines/privacidade/');
+    expect(open).toHaveBeenCalledTimes(2);
+
+    await act(() => router.back());
+    expect(dueSoon().props.value).toBe('45');
+  });
+
+  it('opens the repository only on request and recovers from a browser error', async () => {
+    const name = 'Abrir o repositório no navegador';
+    const url = 'https://github.com/celsottg/petVaccines';
     const open = jest.spyOn(Linking, 'openURL').mockClear();
     open.mockRejectedValueOnce(new Error('no browser')).mockResolvedValue(undefined);
     await renderSettings();

@@ -2,8 +2,7 @@ import type { Pet, Vaccination } from '@/data/types';
 import { formatBrDate } from '@/domain/dateInput';
 import type { IsoDate } from '@/domain/dates';
 
-// Pure: no i18n, no Expo, no database. The text comes in through `labels` and the
-// result is one self-contained HTML string (no script, no remote resource).
+// Both renderers share one plain-text document. Escape only at the HTML boundary.
 
 /** Every label `buildCardHtml` reads; `pdfLabels.ts` fills them from the i18n file. */
 export const CARD_LABEL_KEYS = [
@@ -42,10 +41,10 @@ export interface CardPhoto {
   dataUri: string | null;
 }
 
-export interface CardInput {
+export interface CardInput<Photo = CardPhoto> {
   pet: Pet;
   vaccinations: Vaccination[];
-  photos: CardPhoto[];
+  photos: Photo[];
   generatedOn: IsoDate;
   labels: Record<string, string>;
 }
@@ -55,8 +54,8 @@ const DASH = '—';
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => ESCAPES[char]);
 
-/** Escaped text, or a dash when the value is missing or blank. */
-const orDash = (value: string | null | undefined) => (value?.trim() ? escapeHtml(value.trim()) : DASH);
+/** Plain text, or a dash when the value is missing or blank. */
+const orDash = (value: string | null | undefined) => (value?.trim() || DASH);
 const dateOrDash = (date: IsoDate | null) => (date ? formatBrDate(date) : DASH);
 
 // A photo is only embedded when it is exactly a base64 image data URI, so nothing
@@ -91,76 +90,77 @@ const STYLE = `
   footer p { margin: 2px 0; }
 `;
 
-export function buildCardHtml(input: CardInput): string {
+export function buildCardContent<T extends { vaccinationId: string }>(input: CardInput<T>) {
   const { pet, generatedOn, labels } = input;
-  const label = (key: CardLabelKey) => escapeHtml(labels[key] ?? '');
   const sorted = [...input.vaccinations].sort(byRecency);
-
-  const species = pet.species === 'dog' ? label('speciesDog') : label('speciesCat');
-  const sex = pet.sex === 'male' ? label('sexMale') : pet.sex === 'female' ? label('sexFemale') : DASH;
-  const petRows: [CardLabelKey, string][] = [
-    ['name', escapeHtml(pet.name)],
-    ['species', species],
-    ['breed', orDash(pet.breed)],
-    ['sex', sex],
-    ['birth', dateOrDash(pet.birthOn)],
+  const species = pet.species === 'dog' ? labels.speciesDog : labels.speciesCat;
+  const sex = pet.sex === 'male' ? labels.sexMale : pet.sex === 'female' ? labels.sexFemale : DASH;
+  const profile = [
+    [labels.name, pet.name],
+    [labels.species, species],
+    [labels.breed, orDash(pet.breed)],
+    [labels.sex, sex],
+    [labels.birth, dateOrDash(pet.birthOn)],
   ];
-
-  const archivedLine = (() => {
-    if (pet.status !== 'archived') return '';
-    const reasonKey = { deceased: 'reasonDeceased', rehomed: 'reasonRehomed', other: 'reasonOther' } as const;
-    const reason = pet.archivedReason ? label(reasonKey[pet.archivedReason] ?? 'reasonOther') : '';
-    const on = pet.archivedOn ? ` (${formatBrDate(pet.archivedOn)})` : '';
-    return `<p class="archived">${label('archived')}${reason ? `: ${reason}` : ''}${on}</p>`;
-  })();
-
-  const rows = sorted
-    .map(
-      (v) => `<tr class="record">
-<td>${escapeHtml(v.vaccineName)}</td>
-<td>${formatBrDate(v.appliedOn)}</td>
-<td>${dateOrDash(v.nextDueOn)}</td>
-<td>${orDash(v.batch)}</td>
-<td>${orDash(v.brand)}</td>
-<td>${orDash(v.vetName)}</td>
-<td>${orDash(v.vetLicense)}</td>
-</tr>`,
-    )
-    .join('\n');
-
-  const figures = sorted.flatMap((v) =>
-    input.photos
+  let archived = '';
+  if (pet.status === 'archived') {
+    const reason = pet.archivedReason === 'deceased' ? labels.reasonDeceased
+      : pet.archivedReason === 'rehomed' ? labels.reasonRehomed : labels.reasonOther;
+    archived = labels.archived + (pet.archivedReason ? `: ${reason}` : '') +
+      (pet.archivedOn ? ` (${formatBrDate(pet.archivedOn)})` : '');
+  }
+  return {
+    title: labels.title,
+    profile,
+    archived,
+    columns: [labels.vaccine, labels.appliedOn, labels.nextDue, labels.batch, labels.brand, labels.vet, labels.license],
+    records: sorted.map((v) => [
+      v.vaccineName, formatBrDate(v.appliedOn), dateOrDash(v.nextDueOn), orDash(v.batch),
+      orDash(v.brand), orDash(v.vetName), orDash(v.vetLicense),
+    ]),
+    figures: sorted.flatMap((v) => input.photos
       .filter((photo) => photo.vaccinationId === v.id)
-      .map((photo) => {
-        const caption = `${escapeHtml(v.vaccineName)} — ${formatBrDate(v.appliedOn)}`;
-        const body =
-          photo.dataUri !== null && IMAGE_DATA_URI.test(photo.dataUri)
-            ? `<img src="${photo.dataUri}" alt="${caption}">`
-            : `<p class="missing">${label('photoMissing')}</p>`;
-        return `<figure>\n<figcaption>${caption}</figcaption>\n${body}\n</figure>`;
-      }),
-  );
-  const photosSection =
-    figures.length > 0 ? `<section class="photos">\n<h2>${label('photosTitle')}</h2>\n${figures.join('\n')}\n</section>` : '';
+      .map((photo) => ({ caption: `${v.vaccineName} — ${formatBrDate(v.appliedOn)}`, photo }))),
+    photosTitle: labels.photosTitle,
+    photoMissing: labels.photoMissing,
+    generated: `${labels.generatedOn} ${formatBrDate(generatedOn)}`,
+    notice: labels.notice,
+  };
+}
+
+export function buildCardHtml(input: CardInput) {
+  const card = buildCardContent(input);
+  const rows = card.records.map((values) =>
+    `<tr class="record">${values.map((value) => `<td>${escapeHtml(value)}</td>`).join('')}</tr>`,
+  ).join('\n');
+  const figures = card.figures.map(({ photo, caption }) => {
+    const escaped = escapeHtml(caption);
+    const body = photo.dataUri !== null && IMAGE_DATA_URI.test(photo.dataUri)
+      ? `<img src="${photo.dataUri}" alt="${escaped}">`
+      : `<p class="missing">${escapeHtml(card.photoMissing)}</p>`;
+    return `<figure>\n<figcaption>${escaped}</figcaption>\n${body}\n</figure>`;
+  });
+  const photosSection = figures.length
+    ? `<section class="photos">\n<h2>${escapeHtml(card.photosTitle)}</h2>\n${figures.join('\n')}\n</section>` : '';
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>${label('title')} — ${escapeHtml(pet.name)}</title>
+<title>${escapeHtml(card.title)} — ${escapeHtml(input.pet.name)}</title>
 <style>${STYLE}</style>
 </head>
 <body>
 <header>
-<h1>${label('title')}</h1>
+<h1>${escapeHtml(card.title)}</h1>
 <table class="pet">
-${petRows.map(([key, value]) => `<tr><th>${label(key)}</th><td>${value}</td></tr>`).join('\n')}
+${card.profile.map(([key, value]) => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(value)}</td></tr>`).join('\n')}
 </table>
-${archivedLine}
+${card.archived ? `<p class="archived">${escapeHtml(card.archived)}</p>` : ''}
 </header>
 <main>
 <table class="vaccinations">
-<thead><tr><th>${label('vaccine')}</th><th>${label('appliedOn')}</th><th>${label('nextDue')}</th><th>${label('batch')}</th><th>${label('brand')}</th><th>${label('vet')}</th><th>${label('license')}</th></tr></thead>
+<thead><tr>${card.columns.map((value) => `<th>${escapeHtml(value)}</th>`).join('')}</tr></thead>
 <tbody>
 ${rows}
 </tbody>
@@ -168,8 +168,8 @@ ${rows}
 ${photosSection}
 </main>
 <footer>
-<p>${label('generatedOn')} ${formatBrDate(generatedOn)}</p>
-<p>${label('notice')}</p>
+<p>${escapeHtml(card.generated)}</p>
+<p>${escapeHtml(card.notice)}</p>
 </footer>
 </body>
 </html>`;

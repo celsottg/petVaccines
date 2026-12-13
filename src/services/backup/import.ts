@@ -189,7 +189,7 @@ export async function applyBackup(preview: BackupPreview): Promise<void> {
       removeQuietly(temporary); // a stale one from an earlier interrupted run
       created.push(temporary.uri, destination.uri); // recorded before copying: a copy that fails part-way leaves a partial file
       await new File(new Directory(staging, folder), name).copy(temporary);
-      temporary.move(destination);
+      await temporary.move(destination);
     }
     replaceAllData(db, data, preview.missing);
   } catch (failure) {

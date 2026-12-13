@@ -12,7 +12,7 @@ O release não deve sair enquanto houver item aberto nesta lista. Marque cada it
 
 - [ ] [#5](https://github.com/celsottg/petVaccines/issues/5): revisão veterinária do catálogo inicial (`src/catalog/br.json`) concluída e a issue fechada. Os `id`s do catálogo ficam permanentes depois do primeiro release.
 - [ ] [#12](https://github.com/celsottg/petVaccines/issues/12): lembretes e notificações validados em aparelho físico (itens em [Validações em aparelho pendentes](#validações-em-aparelho-pendentes)) e a issue fechada.
-- [X] [#14](https://github.com/celsottg/petVaccines/issues/14): exportação em PDF validada em aparelho físico, com a decisão sobre o tamanho das fotos no PDF tomada, e a issue fechada.
+- [ ] [#14](https://github.com/celsottg/petVaccines/issues/14): revalidar a exportação em aparelho físico após a mudança do gerador Android. A validação anterior usava o WebView.
 - [X] Ícone do app definido (pergunta em aberto 1 da seção 16 da spec): carteirinha com pata e selo de confirmação sobre fundo `#2E1065`, em `assets/images/icon.png`, `assets/images/android-icon-*.png`, `assets/images/splash-icon.png` e `assets/images/favicon.png`, referenciados em `app.json`. Falta só conferir o ícone adaptativo, o ícone temático (monocromático) e a splash em aparelho físico, num novo development build.
 - [ ] [Publicar a política de privacidade](#publicar-a-política-de-privacidade) e confirmar o acesso pelo app e pela URL da ficha antes de enviar a versão à loja.
 - [ ] Permissões removidas, conferidas em Android 12 ou anterior: o acesso ao armazenamento compartilhado (`READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE`) foi bloqueado no `app.json`, e ele só valia nessas versões. Em um aparelho ou emulador com Android 12 ou anterior, confira que **Escolher da galeria**, **Tirar foto**, **Exportar PDF**, **Fazer backup agora** e **Importar backup de um arquivo** funcionam. Em 27/11/2026 isso foi conferido só em um emulador com Android 17 (galeria, PDF e backup; a câmera não). Se algo falhar, retire as duas permissões da lista `android.blockedPermissions` e atualize a política.
@@ -36,7 +36,7 @@ Reprodução da tabela da spec, uma linha por critério. A coluna "Método da sp
 | Um backup feito em um aparelho restaura tudo em outro, com fotos e lembretes | Dois aparelhos | 1. No aparelho A, com pets, vacinas e fotos, **Backup** > **Fazer backup agora**; guarde o `.zip` fora do aparelho (Drive, e-mail ou Arquivos).<br>2. No aparelho B (app recém-instalado, sem dados), **Backup** > **Restaurar** > **Importar backup de um arquivo**; escolha o `.zip`, confira o resumo e confirme.<br>3. Confira pets, vacinas, fotos (abra uma em tela cheia) e as preferências.<br>4. Lembretes: no aparelho B, abra o detalhe de uma vacina com próxima dose e confira a seção **Lembretes** com as datas; autorize as notificações e confirme que o lembrete chega (ver issue [#12](https://github.com/celsottg/petVaccines/issues/12)). | | | |
 | O aviso de backup aparece após 14 dias com alterações e some após o backup | Teste unitário e manual | 1. Teste unitário: `npx jest src/domain/backupWarning.test.ts`.<br>2. Manual: em **Backup** > **Aviso de backup**, ponha 1 dia e **Salvar prazo**. Faça um backup. Avance a data do sistema em 2 dias e registre uma vacina: em **Meus pets** aparece o aviso "Seu último backup tem 2 dias". Sem alteração nova, o aviso não aparece.<br>3. Toque em **Fazer backup agora** no aviso e conclua o compartilhamento: o aviso some. Restaure a data do sistema e o prazo padrão (14 dias). | | | |
 | Um backup inválido não altera os dados existentes | Teste de integração | 1. Teste de integração: `npx jest src/services/backup`.<br>2. No aparelho: tente **Importar backup de um arquivo** com um `.zip` qualquer que não seja um backup (por exemplo um zip de fotos) e com um backup cujo `data.json` você alterou à mão. O app mostra o erro e **nada** muda: os pets, as vacinas e as fotos continuam como estavam. | | | |
-| O app funciona inteiro em modo avião | Manual | Ligue o modo avião (Wi-Fi e dados desligados). Percorra todo o app: adicionar e editar pet, registrar vacina com foto da câmera e da galeria, ver detalhe e foto em tela cheia, ajustes, exportar PDF, fazer backup, importar backup. Nada pode travar, mostrar erro de rede ou ficar esperando. O único item que não funciona offline é abrir o link do repositório em **Ajustes e sobre**, que depende do navegador. | | | |
+| O app funciona inteiro em modo avião | Manual | Ligue o modo avião (Wi-Fi e dados desligados). Percorra todo o app: adicionar e editar pet, registrar vacina com foto da câmera e da galeria, ver detalhe e foto em tela cheia, ajustes, exportar PDF, fazer backup, importar backup. Nada pode travar, mostrar erro de rede ou ficar esperando. Leia a política inteira em português e inglês em **Ajustes e sobre → Política de privacidade**. Confira um pet com emojis no nome, inclusive em Android antigo. Apenas ações externas, como abrir o navegador ou escolher arquivos na nuvem, podem depender de internet. | | | |
 | O build de produção não faz nenhuma requisição de rede | Revisão do código e inspeção do tráfego no aparelho | Revisão do código e inspeção do tráfego: siga o [procedimento](#procedimento-sem-requisições-de-rede) abaixo. | | | |
 
 ## Procedimento: sem requisições de rede
@@ -49,35 +49,37 @@ Objetivo: mostrar que o **build de produção** não faz requisição de rede po
 grep -rnE "fetch\(|XMLHttpRequest|WebSocket|https?://" src --include=*.ts --include=*.tsx --include=*.json | grep -v "__tests__" | grep -v "\.test\."
 ```
 
-O resultado esperado são duas linhas em `src/app/settings.tsx`, com `PRIVACY_URL` e `REPOSITORY_URL`. Qualquer outra linha precisa ser explicada antes do release. Confira também que nenhuma dependência nova de rede entrou em `package.json`.
+Espere somente `POLICY_URL` em `src/app/privacy.tsx` e `REPOSITORY_URL` em `src/app/settings.tsx`. São links abertos pelo navegador após um toque explícito. Os textos da política vêm dos mesmos arquivos Markdown do site, incluídos no pacote pelo Babel. Confira também as bibliotecas nativas e dependências transitivas.
 
 **Inspeção do tráfego (segunda metade).**
 
 **O que instalar.** O ideal é o build de produção (`.aab`) instalado pela faixa de teste interno da Play Store, que é o que os usuários receberão. O APK do perfil `preview` (`npx eas-cli@latest build -p android --profile preview`) também embute o JavaScript e não tem o *launcher* de desenvolvimento, mas **não é o mesmo binário**; se for usado, registre isso nas observações. Nunca use o *development build*: ele fala com o servidor do Metro por definição.
 
-**Prepare uma linha de base.** O sistema Android e o Google Play Services fazem requisições sozinhos. Para saber o que é do app, capture o tráfego em dois trechos de igual duração: primeiro com o app instalado e **fechado** (linha de base), depois usando o app.
+**Prepare uma linha de base.** Use um emulador novo com Google Play e rede ativa. Reinstalar o app não limpa o cache de fontes do provedor. Compare períodos iguais com o app fechado, na primeira abertura e após reabrir. Confira os contadores por UID com `adb shell pm list packages -U com.simplifica.petvaccines`, `adb shell dumpsys netstats --poll` e `adb shell dumpsys netstats detail` antes e depois de cada etapa. Não some os registros por tag ao total do UID.
 
 **Opção A: proxy de inspeção (HTTP e HTTPS).**
 1. No computador, rode um proxy de inspeção, por exemplo `mitmproxy` ou `mitmweb`, na porta 8080.
 2. Emulador: inicie-o com `emulator -avd NOME -http-proxy http://localhost:8080`. Aparelho físico: no Wi-Fi, ponha o proxy manual com o IP do computador e a porta 8080 (computador e aparelho na mesma rede).
 3. Para ler HTTPS seria preciso instalar o certificado do proxy no aparelho; **não é necessário** aqui: basta ver quais destinos o proxy recebe, e uma conexão HTTPS aparece como pedido `CONNECT` com o domínio de destino.
-4. Limite do método: um app pode ignorar o proxy do sistema. Por isso a opção B existe.
+4. O proxy sozinho não cobre todo o tráfego. Inclua a opção B para verificar UDP/443 e o provedor de fontes. No emulador, desligue o Wi-Fi e confirme que a captura vê a rede móvel simulada.
 
 **Opção B: captura de pacotes (pega tudo, inclusive DNS).** No emulador: `emulator -avd NOME -tcpdump captura.pcap`. Abra `captura.pcap` no Wireshark e filtre por `dns || tcp.flags.syn == 1 || udp`. Em aparelho físico, capture na interface de um ponto de acesso Wi-Fi criado no computador ao qual o aparelho se conecta.
+
+**PDF em instalação limpa.** Em um emulador sem fontes em cache, importe uma carteira com foto e exporte o PDF com rede ativa. Confira o UID antes e depois. O Android usa o módulo local `wallet-pdf` e não deve inicializar o WebView para imprimir. Repita em modo avião, religue a rede e confira novamente os contadores. Abertura de teclado e seletores pode gerar tráfego de outros aplicativos. Registre os UIDs separadamente.
 
 **O que fazer no app (com a captura rodando).**
 1. Abra o app e deixe-o parado por 1 minuto em **Meus pets**.
 2. Cadastre um pet com foto, registre duas vacinas (uma com próxima dose), com foto da câmera e da galeria.
-3. Abra o detalhe, a foto em tela cheia e **Ajustes e sobre**.
+3. Abra o detalhe, a foto em tela cheia e **Ajustes e sobre**. Leia a política nos dois idiomas sem tocar nos links do navegador.
 4. **Exportar PDF** e **Fazer backup agora** (cancele o menu de compartilhar sem enviar), e **Importar backup de um arquivo** com o arquivo gerado.
 5. Aceite a permissão de notificações e deixe passar a hora de um lembrete, se possível (ver [#12](https://github.com/celsottg/petVaccines/issues/12)).
 6. Feche o app e deixe a captura rodar mais 1 minuto.
 
-**O que conta como aprovado.** Nenhum destino de rede aparece na captura de uso que não apareça também, com a mesma frequência, na linha de base do app fechado, e nada é endereçado a domínio ou IP que seja do app, do projeto ou de terceiros ligados a ele. Qualquer conexão nova durante o uso é reprovação até ser explicada; anote o destino nas observações.
+**O que conta como aprovado.** O UID do app não apresenta aumento de tráfego e nenhuma conexão de outro processo é provocada pelo app durante os fluxos locais. Investigue conexões novas, inclusive para `fonts.gstatic.com`, comparando o horário com a abertura e os contadores. Registre o resultado. O Android e o Google Play Services também geram tráfego independente do app.
 
-**Links externos.** No fim do teste, em **Ajustes e sobre**, toque em **Política de privacidade** e em **Abrir o repositório no navegador**. Confira se cada link abre a página correta. O tráfego do navegador para o GitHub Pages e o GitHub após esses toques é esperado. Separe-o da captura do app.
+**Links externos.** No fim do teste, confira **Abrir o repositório no navegador** em Ajustes e **Abrir versão online no navegador** no fim da política. Verifique o endereço em cada idioma. Separe da medição os acessos do navegador e dos serviços externos escolhidos pelo usuário.
 
-**Observação sobre permissões.** O manifesto do app declara as permissões `INTERNET` e `ACCESS_NETWORK_STATE`, mesmo que o app não faça requisições (elas vêm do framework e de bibliotecas, e não foram bloqueadas porque o build de desenvolvimento precisa da rede). Ela não é prova de uso, mas aparece na página de permissões da loja e em inspeções do APK: o que prova a ausência de rede é a revisão do código e esta captura.
+**Manifestos.** O plugin `plugins/withOfflineRelease.js` gera um manifesto específico de release. Ele remove `INTERNET` e o metadado `androidx.emoji2.text.EmojiCompatInitializer`. O provedor de fontes pode baixar emojis mesmo sem a permissão de internet do app. `ACCESS_NETWORK_STATE` permite consultar o estado da rede. A variante debug mantém internet para o Metro. Depois de alterar o plugin, regenere o Android com o Expo antes de compilar. A CI compara ambos os manifestos finais com `node scripts/check-android-manifests.js`.
 
 ## Validações em aparelho pendentes
 
@@ -114,6 +116,8 @@ A issue também lista a repetição da entrega no iOS; isso pertence ao release 
 
 ### Exportação em PDF ([#14](https://github.com/celsottg/petVaccines/issues/14))
 
+No Android, confira novamente os itens abaixo com o novo gerador nativo `PdfDocument`. A versão anterior via WebView podia consultar o provedor de fontes. No iOS continua a impressão de HTML pelo `expo-print`.
+
 Entrega do arquivo:
 - [ ] Exportar a carteira de um pet com 3 vacinas e fotos e abrir o arquivo no próprio aparelho.
 - [ ] Enviar por WhatsApp e abrir o arquivo recebido no outro lado.
@@ -148,7 +152,7 @@ A issue também lista a repetição dos envios no iOS; isso pertence ao release 
 1. Revise os dados do responsável, o tratamento de e-mails, as permissões e a vigência nas versões em [português](privacy-policy.md) e [inglês](privacy-policy.en.md). Para conferir a prévia local, use Node.js 24 e execute `out=$(mktemp -d) && bash docs/privacy/build.sh "$out" && echo "$out/index.html"` na raiz do projeto. Abra o arquivo indicado e confira se ele redireciona para a política em português.
 2. Após o merge, na primeira publicação, selecione **Settings → Pages → Build and deployment → Source → GitHub Actions** no repositório. O site deste repositório será dedicado à política. A publicação substitui o conteúdo anterior do site.
 3. Em **Actions → Publish privacy policy → Run workflow**, escolha `main`. Aguarde o deploy. O fluxo é manual, inclusive nas atualizações.
-4. Confirme em janela anônima que a [página inicial](https://celsottg.github.io/petVaccines/) redireciona para a política em português. Abra [a política](https://celsottg.github.io/petVaccines/privacidade/) em janela anônima e pelo link **Ajustes e sobre → Política de privacidade** do app. Confira o acesso sem login, a data, o contato e a troca de idioma nos dois sentidos. Se a URL mudar, atualize o app, o teste de Ajustes e este documento antes do release.
+4. Confirme em janela anônima o redirecionamento da [página inicial](https://celsottg.github.io/petVaccines/) e o acesso direto à [política](https://celsottg.github.io/petVaccines/privacidade/). Em **Ajustes e sobre → Política de privacidade**, compare a cópia offline com a versão online nos dois idiomas. Confira vigência, contato e o botão do navegador. Se a URL mudar, atualize a tela, o teste de Ajustes e este documento antes do release.
 5. Use `https://celsottg.github.io/petVaccines/privacidade/` no campo de política de privacidade do Play Console somente após confirmar que a página está acessível. Confira se a seção de segurança dos dados reflete também o comportamento dos SDKs no build de produção.
 
 ## Build e publicação
@@ -161,14 +165,14 @@ A issue também lista a repetição dos envios no iOS; isso pertence ao release 
 - Chave de conta de serviço do Google para o `eas submit` (Expo: Credentials > Android > Service credentials, ou `npx eas-cli@latest credentials --platform android`).
 - Ficha da loja completa (ver Bloqueios).
 - URL pública da [política de privacidade](#publicar-a-política-de-privacidade), conferida sem login e igual à do app.
-- Formulário de segurança dos dados (*Data safety*) do Play Console, coerente com a política. Com o backup automático do Android desligado (`allowBackup: false` no `app.json`) e sem uso de rede pelo app, as respostas são "nenhum dado coletado" e "nenhum dado compartilhado". Confirme isso só depois de passar a linha de rede da tabela de critérios. A permissão `INTERNET` é declarada pelo framework e vai aparecer na página da loja, mesmo sem uso: a política explica isso.
-- Verificação do manifesto do **build de produção** (obrigatória): baixe o `.aab` da página do build no EAS e confira que `android:allowBackup` é `false` e quais permissões estão declaradas, comparando com a lista da política. A lista esperada, obtida de um build de release local em 27/11/2026, tem exatamente sete permissões do Android: `INTERNET`, `ACCESS_NETWORK_STATE`, `CAMERA`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` e `WAKE_LOCK` (mais a permissão interna `com.simplifica.petvaccines.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`). As demais estão em `android.blockedPermissions` no `app.json`:
+- Formulário de segurança dos dados (*Data safety*) do Play Console. Confirme as respostas sobre coleta e compartilhamento após revisar os SDKs e validar a rede no AAB distribuído. A ausência de `INTERNET` sozinha não comprova ausência de tráfego indireto.
+- Verificação obrigatória do AAB de produção. Confira `android:allowBackup="false"`, ausência de `INTERNET` e de `EmojiCompatInitializer`, presença de `ProcessLifecycleInitializer` e as seis permissões Android esperadas: `ACCESS_NETWORK_STATE`, `CAMERA`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` e `WAKE_LOCK`, além da permissão interna `com.simplifica.petvaccines.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
 
   ```bash
-  bundletool dump manifest --bundle=app.aab | grep -E "allowBackup|uses-permission"
+  bundletool dump manifest --bundle=app.aab | grep -E "allowBackup|uses-permission|EmojiCompatInitializer|ProcessLifecycleInitializer"
   ```
 
-  (ou, com um APK: `aapt dump xmltree app.apk AndroidManifest.xml | grep -iE "allowBackup|permission"`). Se `allowBackup` não for `false` ou se aparecer uma permissão que a política não cita, corrija antes de publicar.
+  (ou, com um APK: `aapt dump xmltree app.apk AndroidManifest.xml | grep -iE "allowBackup|permission|EmojiCompatInitializer|ProcessLifecycleInitializer"`). Se `allowBackup` não for `false` ou se aparecer uma permissão que a política não cita, corrija antes de publicar.
 - Versão em `app.json`: `1.0.0`. O `versionCode` do Android é gerenciado pelo EAS (`appVersionSource: remote` com `autoIncrement` no perfil `production` do `eas.json`).
 
 ### Ordem dos passos
@@ -208,5 +212,5 @@ Para os releases seguintes use apenas `npm run release` (a versão sobe sozinha 
 - Acompanhar issues e avaliações da loja; transformar relatos de bug em issues.
 - Registrar no `CHANGELOG.md` e nas issues o que ficou para a próxima versão.
 - Preparar o release do iOS: os mesmos critérios em aparelho real da Apple (etapa 9 da spec) e a repetição dos testes marcados como iOS nas issues #12 e #14.
-- Opcional: avaliar a remoção de `INTERNET` e `ACCESS_NETWORK_STATE` só no build de release. Elas não foram bloqueadas em `android.blockedPermissions` porque o bloqueio vale para todos os builds e o build de desenvolvimento precisa da rede para falar com o Metro; seria preciso um *config plugin* que as remova apenas na variante de release, seguido de nova passagem pela tabela de critérios.
-- Se a política de privacidade mudar, atualizar a data de vigência e republicar a URL.
+- Manter o teste dos manifestos e repetir a inspeção do tráfego ao atualizar o Expo, o AndroidX ou outro SDK nativo.
+- Se a política mudar, revisar a vigência, gerar um novo build para atualizar a cópia local e republicar a página pelo fluxo manual em conjunto com a versão entregue.
