@@ -293,6 +293,13 @@
       "disclaimer": "Registro declaratório feito pelo tutor. Não substitui a carteira de vacinação emitida pelo veterinário."
     }
   },
+  "privacy": {
+    "english": "English",
+    "portuguese": "Português",
+    "online": "Abrir versão online no navegador",
+    "onlineEnglish": "Open online version in browser",
+    "errorEnglish": "Could not open the browser."
+  },
   "pdf": {
     "title": "Carteira de vacinação",
     "name": "Nome",

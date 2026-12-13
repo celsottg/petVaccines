@@ -1,10 +1,11 @@
 import Constants from 'expo-constants';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { BrowserLink } from '@/components/BrowserLink';
 import { FormError } from '@/components/FormError';
 import { FormField } from '@/components/FormField';
 import { useGuardedAction } from '@/components/useGuardedAction';
@@ -15,7 +16,6 @@ import { validateSettingsInput, type SettingsErrors } from '@/domain/settingsInp
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 
-const PRIVACY_URL = 'https://celsottg.github.io/petVaccines/privacidade/';
 const REPOSITORY_URL = 'https://github.com/celsottg/petVaccines';
 
 export default function SettingsScreen() {
@@ -29,7 +29,6 @@ function SettingsForm({ settings }: { settings: Settings }) {
   const [dueSoon, setDueSoon] = useState(String(settings.dueSoonDays));
   const [offsets, setOffsets] = useState(settings.reminderOffsetsDays.map(String));
   const [errors, setErrors] = useState<SettingsErrors>();
-  const [browserError, setBrowserError] = useState(false);
   const guard = useGuardedAction();
 
   function save() {
@@ -47,15 +46,6 @@ function SettingsForm({ settings }: { settings: Settings }) {
         }),
       { onSuccess: () => router.dismissTo('/') },
     );
-  }
-
-  async function openLink(url: string) {
-    setBrowserError(false);
-    try {
-      await Linking.openURL(url);
-    } catch {
-      setBrowserError(true);
-    }
   }
 
   const offsetError = (index: number) => {
@@ -119,18 +109,11 @@ function SettingsForm({ settings }: { settings: Settings }) {
           <Pressable
             accessibilityRole="link"
             accessibilityLabel={t('settings.about.privacyLink')}
-            onPress={() => void openLink(PRIVACY_URL)}
+            onPress={() => router.push('/privacy')}
             style={styles.link}>
             <Text style={[typography.label, { color: colors.primary }]}>{t('settings.about.privacyLink')}</Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={t('settings.about.repositoryLink')}
-            onPress={() => void openLink(REPOSITORY_URL)}
-            style={styles.link}>
-            <Text style={[typography.label, { color: colors.primary }]}>{t('settings.about.repositoryLink')}</Text>
-          </Pressable>
-          {browserError ? <FormError message={t('settings.about.browserError')} /> : null}
+          <BrowserLink label={t('settings.about.repositoryLink')} url={REPOSITORY_URL} />
           <Text style={[typography.caption, { color: colors.textSecondary }]}>{t('settings.about.disclaimer')}</Text>
         </View>
         <FormError message={guard.error} />

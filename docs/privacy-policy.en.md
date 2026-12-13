@@ -20,13 +20,13 @@ When you tap **Tirar foto** (Take a photo), you can allow camera access. Alterna
 
 On Android 13 and later, the app requests notification permission when you first save a vaccination with a next dose date. Your device schedules reminders locally for 9 a.m. without a push notification server. **Your pet’s name and the vaccine name may appear on your lock screen.** You can hide the content or turn off notifications in Android settings. You can use the vaccination card even if you decline permissions.
 
-App libraries declare network permissions (`INTERNET` and `ACCESS_NETWORK_STATE`), but the app does not use them to transmit your records. Android can also restore reminders after a restart (`RECEIVE_BOOT_COMPLETED`), briefly keep the device awake (`WAKE_LOCK`) and vibrate (`VIBRATE`). The camera and notification permissions are `CAMERA` and `POST_NOTIFICATIONS`.
+The Android release does not have permission to open internet connections. The `ACCESS_NETWORK_STATE` permission allows it to check connectivity. The app uses system emoji without requesting font downloads. Android can also restore reminders after a restart (`RECEIVE_BOOT_COMPLETED`), briefly keep the device awake (`WAKE_LOCK`) and vibrate (`VIBRATE`). The camera and notification permissions are `CAMERA` and `POST_NOTIFICATIONS`.
 
 ## PDF, backup and sharing
 
 **Exportar PDF** (Export PDF) creates a vaccination card for one pet with its vaccinations and available certificate photos. **Fazer backup agora** (Back up now) creates a ZIP file with all pets, including archived profiles, records, preferences and available photos. **The ZIP file is not encrypted.** Anyone with the file can read it.
 
-The app creates these files on your device. You choose where to save them or whom to share them with in the system share menu. The person or service you choose receives a copy and may keep it under their own practices. Check the recipient and protect your files.
+The app creates these files on your device. You choose where to save them or whom to share them with in the system share menu. The person or service you choose receives a copy and may keep it under their own practices. The app you choose may use the internet, including to access cloud files. Check the recipient and protect your files.
 
 To restore a backup, select a file you trust. The app reads it on your device and replaces your current records with those in the file after you confirm.
 
@@ -42,7 +42,7 @@ Temporary files, including PDFs and backups, may remain in the cache. The app tr
 
 ## Browsing and contact
 
-In **Ajustes e sobre** (Settings and about), the links to this policy and the [source code](https://github.com/celsottg/petVaccines) open in your browser when you tap them. The app includes no vaccination records in the links. GitHub hosts the pages and logs the IP addresses of GitHub Pages visitors for security. See [GitHub’s privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+In **Ajustes e sobre** (Settings and about), you can read this policy offline. The copy in the app matches the installed version. If you choose to open the online policy or the [source code](https://github.com/celsottg/petVaccines), your browser will use the internet. The app includes no vaccination records in the links. GitHub hosts the pages and logs the IP addresses of GitHub Pages visitors for security. See [GitHub’s privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 If you email the developer, they receive your email address, display name and any content you choose to send. Email services handle this information, which the developer uses to respond to and follow up on your request. Messages are kept as long as needed to handle your request and meet legal obligations. Avoid sending backups, photos or certificates and do not post personal information in public project discussions.
 
@@ -50,4 +50,4 @@ If you email the developer, they receive your email address, display name and an
 
 To exercise your rights under [Article 18 of Brazil’s General Data Protection Law (LGPD)](https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html), email [contato@simplifica.systems](mailto:contato@simplifica.systems). For example, you may request confirmation of processing, access, corrections, information about sharing and, where applicable, deletion or withdrawal of consent. The developer can only act directly on requests about data they have received.
 
-The app is for pet owners and is not directed at children. If this policy changes, the new version will be available at this address with an updated effective date.
+The app is for pet owners and is not directed at children. If this policy changes, the new version will be available on the online policy page with an updated effective date.
