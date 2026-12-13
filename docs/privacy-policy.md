@@ -1,81 +1,53 @@
 # Política de privacidade do Vacinas do Pet
 
-🇧🇷 Português · [🇺🇸 English](privacy-policy.en.md)
+Português · [English](privacy-policy.en.md)
 
-Esta é a versão em português da [política em inglês](privacy-policy.en.md); as duas dizem a mesma coisa.
+Vigente desde 13 de dezembro de 2026
 
-**Data de vigência:** [PREENCHER: data em que esta versão passa a valer, antes de publicar]
+**A carteira de vacinação fica no seu aparelho.** Você pode usar o Vacinas do Pet para Android sem criar conta e sem internet. O app não envia os registros ao desenvolvedor, não vende dados e não usa anúncios, rastreadores ou ferramentas de análise de uso.
 
-## Em resumo
+O responsável pelo app é **Celso Tadeu Terra Gonçalves**. Para falar sobre privacidade, escreva para [contato@simplifica.systems](mailto:contato@simplifica.systems).
 
-O Vacinas do Pet **não coleta, não envia e não compartilha nenhum dado seu**. Não existe conta, login nem servidor do app. Tudo o que você registra fica **somente no seu aparelho**. O app não tem anúncios, rastreamento nem ferramentas de análise de uso.
+## O que o app guarda e para quê
 
-## Quem publica o app
+- **Perfil do pet.** Nome, espécie, raça, sexo, nascimento, foto e, se houver, motivo e data da baixa identificam a carteira e organizam o histórico.
+- **Vacinas.** O app usa o nome da vacina e as datas de aplicação e da próxima dose para mostrar vencimentos e agendar lembretes. O registro pode incluir lote, marca, clínica, nome e CRMV do veterinário, observações e fotos dos comprovantes. Evite incluir dados pessoais desnecessários.
+- **Preferências.** O app guarda os prazos de aviso, os lembretes ativados e as datas de alterações e de backup. Consulta o relógio e o fuso horário do aparelho para calcular datas locais, sem precisar da localização GPS.
 
-O Vacinas do Pet é um aplicativo de código aberto, licenciado sob a GPL-3.0, mantido pelo projeto no GitHub: <https://github.com/celsottg/petVaccines>. Publicador na loja: [PREENCHER: nome do publicador exatamente como consta no Play Console]. Qualquer pessoa pode ler o código para conferir o que está escrito aqui.
+## Fotos e lembretes
 
-## Que dados ficam no aparelho
+Ao tocar em **Tirar foto**, você pode autorizar a câmera. Se preferir, use **Escolher da galeria**. O seletor do sistema entrega a imagem escolhida sem dar ao app acesso geral à galeria. O app grava uma cópia em JPEG de cada foto que você tira ou escolhe por essas opções, com até 2.048 pixels no lado maior, sem solicitar os metadados da foto original. A imagem na galeria permanece como estava.
 
-Tudo o que você digita ou fotografa no app é guardado apenas no armazenamento interno do app, no seu aparelho:
+No Android 13 ou posterior, o app pede permissão para enviar notificações ao salvar a primeira vacina com próxima dose. O aparelho agenda os lembretes localmente para as 9h, sem servidor de notificações. **O nome do pet e o da vacina podem aparecer na tela bloqueada.** Você pode ocultar o conteúdo ou desativar as notificações nos ajustes do Android. A carteira funciona mesmo se você negar as permissões.
 
-- dados dos pets: nome, espécie, raça, sexo, data de nascimento, foto de perfil e, se houver, motivo e data da baixa;
-- registros de vacinas: nome da vacina, datas, lote, marca, clínica, observações e o **nome do veterinário e o número do CRMV**, quando você os digita;
-- fotos dos comprovantes de vacinação;
-- suas preferências (prazo de "vence em breve", antecedência dos lembretes, prazo do aviso de backup) e a data do último backup.
+As bibliotecas do app declaram permissões de rede (`INTERNET` e `ACCESS_NETWORK_STATE`), mas o app não as usa para transmitir seus registros. O Android também pode reativar lembretes após reiniciar (`RECEIVE_BOOT_COMPLETED`), manter o aparelho ativo por instantes (`WAKE_LOCK`) e vibrar (`VIBRATE`). As permissões de câmera e notificações são `CAMERA` e `POST_NOTIFICATIONS`.
 
-O app não envia esses dados a ninguém e não tem como lê-los de fora do aparelho.
+## PDF, backup e compartilhamento
 
-## Permissões do aparelho
+**Exportar PDF** gera a carteira de um pet com suas vacinas e os comprovantes disponíveis. **Fazer backup agora** cria um arquivo ZIP com todos os pets, inclusive os que tiveram baixa, os registros, as preferências e as fotos disponíveis. **O ZIP não é criptografado.** Quem tiver o arquivo poderá ler seu conteúdo.
 
-**O que o app pede a você, e quando.**
+O app gera esses arquivos no aparelho. Você escolhe no menu do sistema onde salvar ou com quem compartilhar. A pessoa ou o serviço escolhido recebe uma cópia e pode guardá-la conforme suas próprias práticas. Confira o destinatário e proteja os arquivos.
 
-- **Câmera.** Pedida quando você toca em **Tirar foto**, para fotografar o comprovante de vacinação ou a foto do pet. A foto é guardada no seu aparelho. Se você negar, o app continua funcionando e você pode escolher uma foto da galeria.
-- **Notificações.** No Android 13 ou mais novo, pedida depois que você salva a primeira vacina que tenha data de próxima dose, para avisar do vencimento. Em versões anteriores o sistema não pergunta. Os lembretes são **notificações locais**, agendadas pelo próprio aparelho às 09:00: não existe serviço de notificações por servidor (push) e nada sai do aparelho. O texto de um lembrete traz o nome do pet e o da vacina e é exibido conforme as configurações de notificação e de tela de bloqueio do seu aparelho. Se você negar, o app continua funcionando, sem lembretes.
-- **Galeria de fotos.** O app não solicita acesso à sua galeria durante o uso. Quando você toca em **Escolher da galeria**, o seletor de fotos do sistema abre e entrega ao app somente a imagem que você escolheu.
+Para restaurar um backup, escolha um arquivo de confiança. O app o lê no aparelho e, após sua confirmação, substitui os registros atuais pelos do arquivo.
 
-**O que o app instalado declara sem pedir a você.** O Android mostra a lista de permissões declaradas de um app, inclusive as que não geram nenhuma pergunta. Além da câmera e das notificações, descritas acima, o app declara estas:
+Se o app já usa uma foto com o mesmo nome de arquivo na pasta de destino, ele mantém a cópia local. O app não reprocessa as fotos que copia do ZIP. Elas mantêm a resolução e os metadados presentes no backup.
 
-- `INTERNET`: declarada pelo framework do app e por bibliotecas de arquivos e de imagem. O código do app não faz nenhuma requisição de rede.
-- `ACCESS_NETWORK_STATE` (consultar se há conexão): declarada pela biblioteca de imagens e por bibliotecas do Google que acompanham a biblioteca de notificações. O app só exibe imagens que estão no próprio aparelho e não consulta a rede.
-- `RECEIVE_BOOT_COMPLETED` (iniciar com o aparelho): declarada pela biblioteca de notificações, para que os lembretes agendados sobrevivam a um reinício do aparelho.
-- `WAKE_LOCK` (manter o aparelho acordado por instantes): declarada por bibliotecas do Google que acompanham a biblioteca de notificações.
-- `VIBRATE`: declarada pelo modelo base do framework, usada pelo sistema nas notificações; o código do app não aciona a vibração.
+O backup automático do Android na nuvem está desativado para o app. Alguns fabricantes permitem transferência direta entre aparelhos durante a configuração de um novo celular.
 
-**Sobre notificações por servidor (push).** A biblioteca de notificações traz consigo a biblioteca de mensagens do Google (Firebase Cloud Messaging), usada por outros apps para notificações push. O Vacinas do Pet não a configura nem a utiliza: não há chave nem arquivo de configuração do serviço no app, as notificações remotas estão desativadas e a permissão de recebimento desse serviço foi removida do app.
+## Por quanto tempo os dados ficam e como apagá-los
 
-**Permissões removidas.** As bibliotecas também declaravam permissões que o app não usa, e elas foram retiradas do app: acesso ao armazenamento compartilhado, sobreposição a outros apps, recebimento de mensagens do serviço de push e contadores de notificação de fabricantes.
+Os registros ficam no armazenamento interno do app até você excluí-los, restaurar outro backup, limpar os dados do app ou desinstalá-lo. **Dar baixa em um pet mantém o histórico.** Você pode corrigir registros ativos ou excluir dados no app. Para apagar tudo no aparelho, limpe o armazenamento do Vacinas do Pet nos ajustes do Android ou desinstale o app. O desenvolvedor não tem uma cópia para recuperar seus registros.
 
-Esta lista foi conferida em um build de release do app em 27/11/2026 e é conferida de novo no build publicado.
+Arquivos temporários, inclusive PDFs e backups, podem permanecer no cache. Na próxima exportação do mesmo tipo, o app tenta remover os arquivos anteriores. Você também pode limpar o cache nos ajustes do Android. Apagar os dados do app não apaga originais da galeria nem cópias já salvas ou enviadas. Exclua essas cópias separadamente em cada destino.
 
-O app não usa localização, microfone, contatos nem qualquer outro recurso do aparelho para coletar informações.
+## Navegação e contato
 
-## Fotos
+Em **Ajustes e sobre**, os links desta política e do [código-fonte](https://github.com/celsottg/petVaccines) abrem no navegador quando você toca neles. O app não inclui dados da carteira nos links. O GitHub hospeda as páginas e registra o endereço IP de quem visita o GitHub Pages para segurança. Consulte a [política de privacidade do GitHub](https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement).
 
-Cada foto que você adiciona é reduzida (o maior lado fica com no máximo 2048 pixels) e salva de novo como JPEG no próprio aparelho. O app foi feito para guardar apenas essa cópia nova, sem os metadados da foto original, entre eles a localização (GPS). A foto original continua onde estava (por exemplo, na sua galeria) e o app não a altera.
+Se você enviar um e-mail, o responsável recebe seu endereço, nome de exibição e o conteúdo que você decidir enviar. Esses dados passam pelos serviços de e-mail e são usados para responder e acompanhar o pedido. As mensagens são mantidas pelo tempo necessário ao atendimento e ao cumprimento de obrigações legais. Evite enviar backups, fotos ou comprovantes e não publique dados pessoais nas discussões públicas do projeto.
 
-## PDF e backup: o que sai do aparelho e quando
+## Seus direitos e mudanças nesta política
 
-- **PDF da carteira.** É gerado no aparelho quando você toca em **Exportar PDF**. Inclui os dados do pet, as vacinas e as fotos dos comprovantes.
-- **Arquivo de backup.** É um arquivo `.zip` gerado no aparelho quando você toca em **Fazer backup agora**. Ele contém **todos os dados e todas as fotos** do app e **não é criptografado**: quem tiver o arquivo pode ler o conteúdo.
-- Os dois arquivos só saem do aparelho **se você escolher**, no menu de compartilhar do sistema (por exemplo, e-mail, WhatsApp, Google Drive ou Arquivos). A partir daí o arquivo está sob o controle do aplicativo ou da pessoa que o recebeu, e esta política não se aplica a eles. Escolha com cuidado para onde envia e onde guarda o backup.
-- Ao **restaurar** um backup, você escolhe o arquivo com o seletor do sistema e o app o lê no próprio aparelho. Nada é enviado.
+Para exercer os direitos previstos no [art. 18 da LGPD](https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html), escreva para [contato@simplifica.systems](mailto:contato@simplifica.systems). Você pode, por exemplo, pedir confirmação de tratamento, acesso, correção, informações sobre compartilhamento e, quando aplicável, exclusão de dados ou revogação do consentimento. O responsável só pode atender diretamente a pedidos sobre dados que tenha recebido.
 
-## Como apagar os dados
-
-Desinstalar o app ou limpar os dados dele nas configurações do Android apaga do aparelho os pets, as vacinas, as fotos e as preferências. O app não guarda cópia em servidor e não permite que o sistema Android copie os dados dele para a nuvem, então os dados só podem ser recuperados a partir de um arquivo de backup que **você** tenha guardado. Arquivos de PDF e de backup que você já enviou para outros lugares não são apagados junto com o app.
-
-## Links que saem do app
-
-O único link do app que abre algo fora dele é o do repositório de código, em **Ajustes e sobre**. Ele abre no navegador do sistema quando você toca em **Abrir o repositório no navegador**. A partir daí, a navegação é do seu navegador e do site aberto, o GitHub, que tem a política dele. O app não faz outras requisições de rede e funciona normalmente em modo avião.
-
-## Crianças
-
-O app não é direcionado a crianças. Como ele não coleta dado de ninguém, não há dados de crianças coletados.
-
-## Contato
-
-Para dúvidas, correções ou pedidos sobre esta política, abra uma issue em <https://github.com/celsottg/petVaccines/issues>.
-
-## Mudanças nesta política
-
-Quando esta política mudar, a data de vigência no topo é atualizada e o histórico de alterações do documento fica público no repositório. Esta versão estará disponível no mesmo endereço indicado na ficha do app na loja.
+O app é destinado a tutores de animais e não é dirigido a crianças. Se esta política mudar, a nova versão ficará neste endereço com a data de vigência atualizada.

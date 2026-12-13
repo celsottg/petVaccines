@@ -14,7 +14,7 @@ O release não deve sair enquanto houver item aberto nesta lista. Marque cada it
 - [ ] [#12](https://github.com/celsottg/petVaccines/issues/12): lembretes e notificações validados em aparelho físico (itens em [Validações em aparelho pendentes](#validações-em-aparelho-pendentes)) e a issue fechada.
 - [X] [#14](https://github.com/celsottg/petVaccines/issues/14): exportação em PDF validada em aparelho físico, com a decisão sobre o tamanho das fotos no PDF tomada, e a issue fechada.
 - [X] Ícone do app definido (pergunta em aberto 1 da seção 16 da spec): carteirinha com pata e selo de confirmação sobre fundo `#2E1065`, em `assets/images/icon.png`, `assets/images/android-icon-*.png`, `assets/images/splash-icon.png` e `assets/images/favicon.png`, referenciados em `app.json`. Falta só conferir o ícone adaptativo, o ícone temático (monocromático) e a splash em aparelho físico, num novo development build.
-- [ ] Política de privacidade: os marcadores de data de vigência e de nome do publicador preenchidos em [`privacy-policy.md`](privacy-policy.md) e [`privacy-policy.en.md`](privacy-policy.en.md), e a política publicada em uma URL pública, antes de enviar a ficha da loja.
+- [ ] [Publicar a política de privacidade](#publicar-a-política-de-privacidade) e confirmar o acesso pelo app e pela URL da ficha antes de enviar a versão à loja.
 - [ ] Permissões removidas, conferidas em Android 12 ou anterior: o acesso ao armazenamento compartilhado (`READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE`) foi bloqueado no `app.json`, e ele só valia nessas versões. Em um aparelho ou emulador com Android 12 ou anterior, confira que **Escolher da galeria**, **Tirar foto**, **Exportar PDF**, **Fazer backup agora** e **Importar backup de um arquivo** funcionam. Em 27/11/2026 isso foi conferido só em um emulador com Android 17 (galeria, PDF e backup; a câmera não). Se algo falhar, retire as duas permissões da lista `android.blockedPermissions` e atualize a política.
 - [ ] Ficha da loja criada no Play Console (nome "Vacinas do Pet", descrições, capturas de tela, ícone, categoria, classificação etária).
 
@@ -49,7 +49,7 @@ Objetivo: mostrar que o **build de produção** não faz requisição de rede po
 grep -rnE "fetch\(|XMLHttpRequest|WebSocket|https?://" src --include=*.ts --include=*.tsx --include=*.json | grep -v "__tests__" | grep -v "\.test\."
 ```
 
-O resultado esperado é uma única linha: `REPOSITORY_URL` em `src/app/settings.tsx`. Qualquer outra linha precisa ser explicada antes do release. Confira também que nenhuma dependência nova de rede entrou em `package.json`.
+O resultado esperado são duas linhas em `src/app/settings.tsx`, com `PRIVACY_URL` e `REPOSITORY_URL`. Qualquer outra linha precisa ser explicada antes do release. Confira também que nenhuma dependência nova de rede entrou em `package.json`.
 
 **Inspeção do tráfego (segunda metade).**
 
@@ -75,7 +75,7 @@ O resultado esperado é uma única linha: `REPOSITORY_URL` em `src/app/settings.
 
 **O que conta como aprovado.** Nenhum destino de rede aparece na captura de uso que não apareça também, com a mesma frequência, na linha de base do app fechado, e nada é endereçado a domínio ou IP que seja do app, do projeto ou de terceiros ligados a ele. Qualquer conexão nova durante o uso é reprovação até ser explicada; anote o destino nas observações.
 
-**A única exceção legítima.** Em **Ajustes e sobre**, **Abrir o repositório no navegador** abre `https://github.com/celsottg/petVaccines` no navegador do sistema. O tráfego **do navegador** para o GitHub depois desse toque é esperado e não reprova. Faça esse toque somente no fim, depois de anotar o resultado do restante, ou separe a captura.
+**Links externos.** No fim do teste, em **Ajustes e sobre**, toque em **Política de privacidade** e em **Abrir o repositório no navegador**. Confira se cada link abre a página correta. O tráfego do navegador para o GitHub Pages e o GitHub após esses toques é esperado. Separe-o da captura do app.
 
 **Observação sobre permissões.** O manifesto do app declara as permissões `INTERNET` e `ACCESS_NETWORK_STATE`, mesmo que o app não faça requisições (elas vêm do framework e de bibliotecas, e não foram bloqueadas porque o build de desenvolvimento precisa da rede). Ela não é prova de uso, mas aparece na página de permissões da loja e em inspeções do APK: o que prova a ausência de rede é a revisão do código e esta captura.
 
@@ -143,6 +143,14 @@ A issue também lista a repetição dos envios no iOS; isso pertence ao release 
 
 > Observação: nesta cópia as caixas acima estão desmarcadas, mesmo onde a issue já marca itens (por exemplo, os envios por WhatsApp, e-mail e Arquivos na #14). Ao executar, siga o estado atual da issue.
 
+## Publicar a política de privacidade
+
+1. Revise os dados do responsável, o tratamento de e-mails, as permissões e a vigência nas versões em [português](privacy-policy.md) e [inglês](privacy-policy.en.md). Para conferir a prévia local, use Node.js 24 e execute `out=$(mktemp -d) && bash docs/privacy/build.sh "$out" && echo "$out/index.html"` na raiz do projeto. Abra o arquivo indicado e confira se ele redireciona para a política em português.
+2. Após o merge, na primeira publicação, selecione **Settings → Pages → Build and deployment → Source → GitHub Actions** no repositório. O site deste repositório será dedicado à política. A publicação substitui o conteúdo anterior do site.
+3. Em **Actions → Publish privacy policy → Run workflow**, escolha `main`. Aguarde o deploy. O fluxo é manual, inclusive nas atualizações.
+4. Confirme em janela anônima que a [página inicial](https://celsottg.github.io/petVaccines/) redireciona para a política em português. Abra [a política](https://celsottg.github.io/petVaccines/privacidade/) em janela anônima e pelo link **Ajustes e sobre → Política de privacidade** do app. Confira o acesso sem login, a data, o contato e a troca de idioma nos dois sentidos. Se a URL mudar, atualize o app, o teste de Ajustes e este documento antes do release.
+5. Use `https://celsottg.github.io/petVaccines/privacidade/` no campo de política de privacidade do Play Console somente após confirmar que a página está acessível. Confira se a seção de segurança dos dados reflete também o comportamento dos SDKs no build de produção.
+
 ## Build e publicação
 
 ### O que o dono precisa ter antes
@@ -152,7 +160,7 @@ A issue também lista a repetição dos envios no iOS; isso pertence ao release 
 - Conta Expo com acesso ao projeto (o `projectId` já está no `app.json`) e `npx eas-cli@latest login` feito.
 - Chave de conta de serviço do Google para o `eas submit` (Expo: Credentials > Android > Service credentials, ou `npx eas-cli@latest credentials --platform android`).
 - Ficha da loja completa (ver Bloqueios).
-- URL pública da política de privacidade, a partir de [`privacy-policy.md`](privacy-policy.md) e [`privacy-policy.en.md`](privacy-policy.en.md). A data de vigência da política (marcada como pendente no arquivo) precisa estar preenchida antes de publicar.
+- URL pública da [política de privacidade](#publicar-a-política-de-privacidade), conferida sem login e igual à do app.
 - Formulário de segurança dos dados (*Data safety*) do Play Console, coerente com a política. Com o backup automático do Android desligado (`allowBackup: false` no `app.json`) e sem uso de rede pelo app, as respostas são "nenhum dado coletado" e "nenhum dado compartilhado". Confirme isso só depois de passar a linha de rede da tabela de critérios. A permissão `INTERNET` é declarada pelo framework e vai aparecer na página da loja, mesmo sem uso: a política explica isso.
 - Verificação do manifesto do **build de produção** (obrigatória): baixe o `.aab` da página do build no EAS e confira que `android:allowBackup` é `false` e quais permissões estão declaradas, comparando com a lista da política. A lista esperada, obtida de um build de release local em 27/11/2026, tem exatamente sete permissões do Android: `INTERNET`, `ACCESS_NETWORK_STATE`, `CAMERA`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` e `WAKE_LOCK` (mais a permissão interna `com.simplifica.petvaccines.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`). As demais estão em `android.blockedPermissions` no `app.json`:
 
