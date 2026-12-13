@@ -57,13 +57,14 @@ O app usa bibliotecas nativas que não existem no Expo Go, por isso roda em um [
 | Comando | O que faz |
 |---|---|
 | `npm test` | testes (Jest), no fuso `America/Sao_Paulo` |
+| `npm test -- --runInBand src/services/reminders.test.ts` | testes dos lembretes e da permissão de notificações |
 | `npm run lint` | lint (ESLint) |
 | `npm run typecheck` | checagem de tipos (TypeScript) |
 | `npx expo start` | servidor de desenvolvimento |
 
 ### Teste ponta a ponta (Maestro)
 
-O fluxo `.maestro/register-vaccination.yaml` cadastra um pet e uma vacina com foto. Ele foi validado em um emulador Android 17 (veja as condições em `.maestro/README.md`). Leia `.maestro/README.md` para instalar o Maestro, preparar o emulador e rodar com `maestro test .maestro/register-vaccination.yaml`.
+O fluxo `.maestro/register-vaccination.yaml` cadastra um pet e uma vacina com foto. Leia `.maestro/README.md` para instalar o Maestro, preparar o emulador e rodar o fluxo, incluindo os casos Android de recusa e dispensa da permissão (`maestro test .maestro/permission-retry.yaml` e `maestro test .maestro/permission-dismiss.yaml`).
 
 ### Versão e changelog
 

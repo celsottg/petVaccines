@@ -7,6 +7,8 @@ Esta pasta guarda o teste ponta a ponta do app, escrito para o [Maestro](https:/
 | Arquivo | O que faz |
 |---|---|
 | `register-vaccination.yaml` | O fluxo completo. A data de aplicação não é digitada: o formulário já começa com a data de hoje. |
+| `permission-retry.yaml` | Android 13+: recusa a permissão, reabre o app e confirma que o próximo cadastro não abre novo diálogo. |
+| `permission-dismiss.yaml` | Android 13+: dispensa o diálogo, reabre o app e confirma que o próximo cadastro pode pedir a permissão novamente. |
 | `subflows/attach-gallery-photo.yaml` | Só o passo do seletor de fotos do sistema, isolado porque muda entre versões do Android. Fica em subpasta de propósito: `maestro test .maestro` roda apenas os fluxos do primeiro nível. |
 
 ## Variante sem foto
@@ -60,7 +62,36 @@ ou o perfil `preview` do EAS (gera um APK instalável com `adb install`):
 npx eas-cli@latest build -p android --profile preview
 ```
 
-O `launchApp` do Maestro concede as permissões do app por padrão, então o diálogo de notificações normalmente nem aparece; o fluxo ainda tem uma espera opcional e limitada por ele.
+O fluxo padrão aceita a ausência do diálogo de notificações, pois o Maestro pode conceder permissões ao abrir o app. Para exigir o diálogo no Android 13 ou superior, use uma instalação nova em um emulador de teste. Abra o app pelo ADB e execute o fluxo sem o `launchApp` do Maestro.
+
+```sh
+adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
+maestro test -e PROMPT=allow -e WITH_PHOTO=false .maestro/register-vaccination.yaml
+adb shell dumpsys package com.simplifica.petvaccines | grep POST_NOTIFICATIONS
+adb shell dumpsys alarm | grep 'RTC_WAKEUP.*com.simplifica.petvaccines'
+```
+
+Com `allow`, espere permissão concedida e dois alarmes para a próxima dose anual. Repita em outra instalação limpa com `PROMPT=deny`. Confira que a vacina foi salva sem alarmes e que cadastrar outra vacina com próxima dose após reabrir o app não repete o pedido.
+
+Os fluxos `permission-retry.yaml` e `permission-dismiss.yaml` exercitam recusa explícita versus dispensa do diálogo. A primeira vacina é Antirrábica no fluxo base; após reiniciar o app, o segundo cadastro usa `Polivalente (V8/V10)`. Ambos exigem Android 13+; execute cada cenário em instalação limpa:
+
+```bash
+# Recusa em instalação limpa
+adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
+maestro test -e PROMPT=deny -e WITH_PHOTO=false .maestro/register-vaccination.yaml
+adb shell am force-stop com.simplifica.petvaccines
+adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
+maestro test .maestro/permission-retry.yaml
+
+# Dispensa em outra instalação limpa
+adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
+maestro test -e PROMPT=dismiss -e WITH_PHOTO=false .maestro/register-vaccination.yaml
+adb shell am force-stop com.simplifica.petvaccines
+adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
+maestro test .maestro/permission-dismiss.yaml
+```
+
+Na recusa, confira que as duas vacinas foram salvas e que não há alarmes. Na dispensa, toque em **Permitir** quando o diálogo reaparecer. Repita as verificações de permissão e alarmes acima. Espere quatro alarmes, dois por vacina.
 
 Se preferir o *development build* (`npx expo run:android`), conecte-o ao servidor do Metro à mão e adapte o início do fluxo; isso não foi preparado nem testado aqui.
 

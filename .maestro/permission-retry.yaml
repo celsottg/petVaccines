@@ -1,0 +1,12 @@
+appId: com.simplifica.petvaccines
+---
+# Start after the first vaccination was denied and the app was reopened by adb.
+- tapOn: "Thor.*"
+- tapOn: "Nova vacina"
+- tapOn: ".*V10.*"
+- tapOn: "Salvar"
+- assertVisible: ".*V10.*"
+- assertNotVisible:
+    id: ".*:id/permission_allow_button"
+- assertNotVisible:
+    id: ".*:id/permission_deny_button"
