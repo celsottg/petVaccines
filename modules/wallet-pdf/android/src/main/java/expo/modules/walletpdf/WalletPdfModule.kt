@@ -18,7 +18,6 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import kotlin.math.sqrt
 
 // A WebView can ask the system font provider to download fonts even for local HTML.
 class WalletPdfModule : Module() {
@@ -62,15 +61,14 @@ private const val FOOTER_GAP = 12
 private const val LAST_PHOTO_RESERVE = FOOTER_SPACE + FOOTER_GAP + 1
 
 // A camera photo is capped at this on its longer side; imported files can exceed it.
-private const val MAX_PHOTO_SIDE = 2048
+private const val MAX_PHOTO_SIDE = PhotoBudget.MAX_PHOTO_SIDE
 // Never shrink a photo's longer side past this to stay within the budget below: legibility of
 // stamps, dates and handwriting matters more than the last few megabytes.
-private const val MIN_PHOTO_SIDE = 768
+private const val MIN_PHOTO_SIDE = PhotoBudget.MIN_PHOTO_SIDE
 // `PdfDocument` keeps every page's pixels in memory until `writeTo()` runs, so a card with many
 // proof photos must bound their TOTAL decoded size, not just each one's. Budgeted at worst-case
 // ARGB_8888 (4 bytes/pixel, in case a rotated photo can't keep the RGB_565 config requested
 // below): ~160 MiB across the whole card regardless of how many photos it holds.
-private const val CARD_PHOTO_PIXEL_BUDGET = 42_000_000L
 
 private class WalletPages(private val pdf: PdfDocument, private val photos: File) {
   private var page: PdfDocument.Page? = null
@@ -172,24 +170,19 @@ private class WalletPages(private val pdf: PdfDocument, private val photos: File
   private fun decodeBudgeted(file: File, perPhotoBudget: Long): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     // Imported files can be larger than the camera's 2048px limit.
     val options = BitmapFactory.Options().apply {
       inSampleSize = 1
       inPreferredConfig = Bitmap.Config.RGB_565 // proof photos are always opaque JPEGs
     }
-    while (true) {
-      val side = maxOf(bounds.outWidth, bounds.outHeight) / options.inSampleSize
-      val area = bounds.outWidth.toLong() * bounds.outHeight / (options.inSampleSize.toLong() * options.inSampleSize)
-      if ((side <= MAX_PHOTO_SIDE && area <= perPhotoBudget) || side / 2 < MIN_PHOTO_SIDE) break
-      options.inSampleSize *= 2
-    }
+    val plan = PhotoBudget.plan(bounds.outWidth, bounds.outHeight, perPhotoBudget)
+    options.inSampleSize = plan.inSampleSize
     val coarse = BitmapFactory.decodeFile(file.path, options) ?: return null
-    val area = coarse.width.toLong() * coarse.height
-    if (area <= perPhotoBudget) return coarse
-    val scale = sqrt(perPhotoBudget.toDouble() / area).coerceAtMost(1.0)
-    // Truncated, not rounded: the scaled area must never land above the budget.
-    val targetWidth = maxOf(1, (coarse.width * scale).toInt())
-    val targetHeight = maxOf(1, (coarse.height * scale).toInt())
+    // Decode dimensions can round up for odd-sized JPEGs, so fit the actual bitmap too.
+    val actualPlan = PhotoBudget.fitDecoded(plan.inSampleSize, coarse.width, coarse.height, perPhotoBudget)
+    val targetWidth = actualPlan.targetWidth ?: return coarse
+    val targetHeight = checkNotNull(actualPlan.targetHeight)
     return Bitmap.createScaledBitmap(coarse, targetWidth, targetHeight, true).also { scaled ->
       if (scaled !== coarse) coarse.recycle()
     }
@@ -200,7 +193,7 @@ private class WalletPages(private val pdf: PdfDocument, private val photos: File
     // The whole card's photos must fit a shared memory budget, not just each one (see the
     // budget constant's own comment).
     val decoded = if (file.parentFile == photos && name.endsWith(".jpg") && file.isFile) {
-      decodeBudgeted(file, CARD_PHOTO_PIXEL_BUDGET / maxOf(totalPhotos, 1))
+      decodeBudgeted(file, PhotoBudget.CARD_PIXEL_BUDGET / maxOf(totalPhotos, 1))
     } else null
     if (decoded == null) return text(missing, 10f)
     // Orientation is applied before sizing: a 90/270 rotation swaps which side is which, and the
