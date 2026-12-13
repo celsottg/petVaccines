@@ -20,20 +20,20 @@ class NotificationPermissionModule : Module() {
       if (activity == null || permissionActivity == null) {
         promise.reject("ERR_NO_ACTIVITY", "No permission-aware activity", null)
       } else {
-          val permission = Manifest.permission.POST_NOTIFICATIONS
-          if (ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)) {
-            promise.resolve("denied")
-          } else {
-            permissionActivity.requestPermissions(arrayOf(permission), 8173, PermissionListener { _, _, results ->
-              val result = when {
-                results.firstOrNull() == PackageManager.PERMISSION_GRANTED -> "granted"
-                ActivityCompat.shouldShowRequestPermissionRationale(activity, permission) -> "denied"
-                else -> "dismissed"
-              }
-              promise.resolve(result)
-              true
-            })
-          }
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)) {
+          promise.resolve("denied")
+        } else {
+          permissionActivity.requestPermissions(arrayOf(permission), 8173, PermissionListener { _, _, results ->
+            val result = when {
+              results.firstOrNull() == PackageManager.PERMISSION_GRANTED -> "granted"
+              ActivityCompat.shouldShowRequestPermissionRationale(activity, permission) -> "denied"
+              else -> "dismissed"
+            }
+            promise.resolve(result)
+            true
+          })
+        }
       }
     }.runOnQueue(Queues.MAIN)
   }
