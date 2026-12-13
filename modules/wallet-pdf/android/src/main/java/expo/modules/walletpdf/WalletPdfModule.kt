@@ -18,6 +18,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import kotlin.math.sqrt
 
 // A WebView can ask the system font provider to download fonts even for local HTML.
 class WalletPdfModule : Module() {
@@ -161,27 +162,43 @@ private class WalletPages(private val pdf: PdfDocument, private val photos: File
     else -> null
   }
 
+  // `BitmapFactory`'s `inSampleSize` only halves on each step, so it can overshoot the budget by
+  // a lot right when the next halving would cross the legibility floor (45 near-square photos on
+  // a 45-photo card land on exactly that step). A coarse power-of-two decode gets as close as the
+  // floor allows, cheaply; an exact final scale (still never below the floor) then closes the gap
+  // to the real budget instead of silently giving up and keeping the oversized coarse decode.
+  private fun decodeBudgeted(file: File, perPhotoBudget: Long): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    // Imported files can be larger than the camera's 2048px limit.
+    val options = BitmapFactory.Options().apply {
+      inSampleSize = 1
+      inPreferredConfig = Bitmap.Config.RGB_565 // proof photos are always opaque JPEGs
+    }
+    while (true) {
+      val side = maxOf(bounds.outWidth, bounds.outHeight) / options.inSampleSize
+      val area = bounds.outWidth.toLong() * bounds.outHeight / (options.inSampleSize.toLong() * options.inSampleSize)
+      if ((side <= MAX_PHOTO_SIDE && area <= perPhotoBudget) || side / 2 < MIN_PHOTO_SIDE) break
+      options.inSampleSize *= 2
+    }
+    val coarse = BitmapFactory.decodeFile(file.path, options) ?: return null
+    val longSide = maxOf(coarse.width, coarse.height)
+    val area = coarse.width.toLong() * coarse.height
+    if (area <= perPhotoBudget || longSide <= MIN_PHOTO_SIDE) return coarse
+    val scale = sqrt(perPhotoBudget.toDouble() / area).coerceIn(MIN_PHOTO_SIDE.toDouble() / longSide, 1.0)
+    val targetWidth = maxOf(1, Math.round(coarse.width * scale).toInt())
+    val targetHeight = maxOf(1, Math.round(coarse.height * scale).toInt())
+    return Bitmap.createScaledBitmap(coarse, targetWidth, targetHeight, true).also { scaled ->
+      if (scaled !== coarse) coarse.recycle()
+    }
+  }
+
   private fun photo(name: String, missing: String, last: Boolean, totalPhotos: Int) {
     val file = File(photos, name)
+    // The whole card's photos must fit a shared memory budget, not just each one (see the
+    // budget constant's own comment).
     val decoded = if (file.parentFile == photos && name.endsWith(".jpg") && file.isFile) {
-      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-      BitmapFactory.decodeFile(file.path, bounds)
-      // Imported files can be larger than the camera's 2048px limit, and (see the budget's own
-      // comment) the whole card's photos must fit a shared memory budget, not just each one.
-      val perPhotoBudget = CARD_PHOTO_PIXEL_BUDGET / maxOf(totalPhotos, 1)
-      val options = BitmapFactory.Options().apply {
-        inSampleSize = 1
-        inPreferredConfig = Bitmap.Config.RGB_565 // proof photos are always opaque JPEGs
-      }
-      while (true) {
-        val side = maxOf(bounds.outWidth, bounds.outHeight) / options.inSampleSize
-        val area = bounds.outWidth.toLong() * bounds.outHeight / (options.inSampleSize.toLong() * options.inSampleSize)
-        val overSide = side > MAX_PHOTO_SIDE
-        val overBudget = area > perPhotoBudget && side / 2 >= MIN_PHOTO_SIDE
-        if (!overSide && !overBudget) break
-        options.inSampleSize *= 2
-      }
-      BitmapFactory.decodeFile(file.path, options)
+      decodeBudgeted(file, CARD_PHOTO_PIXEL_BUDGET / maxOf(totalPhotos, 1))
     } else null
     if (decoded == null) return text(missing, 10f)
     // Orientation is applied before sizing: a 90/270 rotation swaps which side is which, and the
