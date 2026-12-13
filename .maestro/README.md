@@ -7,6 +7,8 @@ Esta pasta guarda o teste ponta a ponta do app, escrito para o [Maestro](https:/
 | Arquivo | O que faz |
 |---|---|
 | `register-vaccination.yaml` | O fluxo completo. A data de aplicação não é digitada: o formulário já começa com a data de hoje. |
+| `permission-retry.yaml` | Android 13+: recusa a permissão, reabre o app e confirma que o próximo cadastro não abre novo diálogo. |
+| `permission-dismiss.yaml` | Android 13+: dispensa o diálogo, reabre o app e confirma que o próximo cadastro pode pedir a permissão novamente. |
 | `subflows/attach-gallery-photo.yaml` | Só o passo do seletor de fotos do sistema, isolado porque muda entre versões do Android. Fica em subpasta de propósito: `maestro test .maestro` roda apenas os fluxos do primeiro nível. |
 
 ## Variante sem foto
@@ -70,6 +72,24 @@ adb shell dumpsys alarm | grep 'RTC_WAKEUP.*com.simplifica.petvaccines'
 ```
 
 Com `allow`, espere permissão concedida e dois alarmes para a próxima dose anual. Repita em outra instalação limpa com `PROMPT=deny`. Confira que a vacina foi salva sem alarmes e que cadastrar outra vacina com próxima dose após reabrir o app não repete o pedido.
+
+Os fluxos `permission-retry.yaml` e `permission-dismiss.yaml` exercitam recusa explícita versus dispensa do diálogo. A primeira vacina é Antirrábica no fluxo base; após reabrir o app de verdade, o segundo cadastro usa `Polivalente V10`. Ambos exigem Android 13+; execute cada cenário em instalação limpa:
+
+```bash
+# Recusa: executar PROMPT=deny no primeiro cadastro
+maestro test -e PROMPT=deny -e WITH_PHOTO=false .maestro/register-vaccination.yaml
+adb shell am force-stop com.simplifica.petvaccines
+adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
+maestro test .maestro/permission-retry.yaml
+
+# Dispensa: instalar limpo novamente e executar PROMPT=dismiss
+maestro test -e PROMPT=dismiss -e WITH_PHOTO=false .maestro/register-vaccination.yaml
+adb shell am force-stop com.simplifica.petvaccines
+adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
+maestro test .maestro/permission-dismiss.yaml
+```
+
+O caso de recusa deve salvar a primeira e a segunda vacina sem mostrar novamente o diálogo. Ao dispensar, o próximo cadastro deve mostrar o diálogo de novo. Os fluxos usam o pacote `com.simplifica.petvaccines`, pet `Thor` e a sugestão `Polivalente V10`.
 
 Se preferir o *development build* (`npx expo run:android`), conecte-o ao servidor do Metro à mão e adapte o início do fluxo; isso não foi preparado nem testado aqui.
 

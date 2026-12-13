@@ -1,4 +1,5 @@
 import { getCalendars } from 'expo-localization';
+import { requireNativeModule } from 'expo';
 import * as Notifications from 'expo-notifications';
 import Storage from 'expo-sqlite/kv-store';
 import { Platform } from 'react-native';
@@ -13,6 +14,7 @@ import { pets, settings, vaccinations } from '@/db/schema';
 import { ensureNotificationPermission, getNotificationPermission, requestReminderSync, syncReminders } from './reminders';
 
 jest.mock('@/db/client', () => ({ db: jest.requireActual('@/data/testDb').createTestDb() }));
+jest.mock('expo', () => ({ ...jest.requireActual('expo'), requireNativeModule: jest.fn() }));
 jest.mock('expo-sqlite/kv-store', () => ({
   getItemSync: jest.fn(),
   setItemSync: jest.fn(),
@@ -103,6 +105,23 @@ describe('syncReminders', () => {
     expect(n.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
     expect(n.cancelScheduledNotificationAsync.mock.calls).toEqual([['duplicate']]);
     expect(triggerDates()).toEqual([new Date('2026-11-12T12:00Z')]);
+  });
+
+  it('schedules both reminders for a future dose at the fixed clock and uses the reminders channel', async () => {
+    jest.setSystemTime(new Date('2026-11-12T08:00:00-03:00'));
+    createVaccination(db, { petId: addPet('Thor').id, vaccineName: 'Polivalente V10', appliedOn: '2025-11-12', nextDueOn: '2026-11-19' });
+
+    await syncReminders();
+
+    expect(triggerDates()).toEqual([
+      new Date('2026-11-12T12:00:00.000Z'),
+      new Date('2026-11-19T12:00:00.000Z'),
+    ]);
+    expect(n.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+    expect(n.scheduleNotificationAsync.mock.calls.map(([request]) => request.trigger)).toEqual([
+      expect.objectContaining({ channelId: 'reminders' }),
+      expect.objectContaining({ channelId: 'reminders' }),
+    ]);
   });
 
   it('keeps existing alarms on conversion failure', async () => {
@@ -335,6 +354,7 @@ describe('ensureNotificationPermission', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    jest.mocked(requireNativeModule).mockReturnValue({ requestAsync: jest.fn().mockResolvedValue('granted') } as never);
     n.requestPermissionsAsync.mockResolvedValue(granted);
     n.setNotificationChannelAsync.mockResolvedValue(null);
     n.getAllScheduledNotificationsAsync.mockResolvedValue([]);
@@ -355,26 +375,33 @@ describe('ensureNotificationPermission', () => {
     n.getPermissionsAsync.mockResolvedValue(askable);
   }
 
+  function nativePrompt(result: 'granted' | 'denied' | 'dismissed' | Error) {
+    const requestAsync = jest.fn().mockImplementation(() => result instanceof Error ? Promise.reject(result) : Promise.resolve(result));
+    jest.mocked(requireNativeModule).mockReturnValue({ requestAsync } as never);
+    return requestAsync;
+  }
+
   it('asks on Android 13 despite initial denied and respects a refusal even if still askable', async () => {
     android(33);
-    n.requestPermissionsAsync.mockResolvedValue(askable);
+    const nativeRequest = nativePrompt('denied');
     await expect(getNotificationPermission()).resolves.toBe('denied');
     expect(n.requestPermissionsAsync).not.toHaveBeenCalled();
     await Promise.all([ensureNotificationPermission(), ensureNotificationPermission()]);
     await expect(ensureNotificationPermission()).resolves.toBe(false);
-    expect(n.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(nativeRequest).toHaveBeenCalledTimes(1);
     n.getPermissionsAsync.mockResolvedValue(granted);
     await expect(ensureNotificationPermission()).resolves.toBe(true);
   });
 
   it('retries a failed Android request and schedules on grant', async () => {
     android(37);
-    n.requestPermissionsAsync.mockRejectedValueOnce(new Error('no activity'));
+    nativePrompt(new Error('no activity'));
     await expect(ensureNotificationPermission()).resolves.toBe(false);
     n.getPermissionsAsync.mockResolvedValueOnce(askable).mockResolvedValue(granted);
+    const retryRequest = nativePrompt('granted');
     await expect(ensureNotificationPermission()).resolves.toBe(true);
     await new Promise((resolve) => setImmediate(resolve));
-    expect(n.requestPermissionsAsync).toHaveBeenCalledTimes(2);
+    expect(retryRequest).toHaveBeenCalledTimes(1);
     expect(n.cancelAllScheduledNotificationsAsync).toHaveBeenCalled();
   });
 
@@ -426,14 +453,38 @@ describe('ensureNotificationPermission', () => {
   });
 
   it('creates the Android channel before asking, which Android 13 needs for the prompt', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    n.getPermissionsAsync.mockResolvedValue(undetermined);
+    android(33);
+    n.getPermissionsAsync.mockResolvedValue(askable);
+    const nativeRequest = nativePrompt('granted');
 
     await ensureNotificationPermission();
 
     expect(n.setNotificationChannelAsync.mock.invocationCallOrder[0]).toBeLessThan(
-      n.requestPermissionsAsync.mock.invocationCallOrder[0],
+      nativeRequest.mock.invocationCallOrder[0],
     );
+  });
+
+  it('retries a dismissed Android prompt, but remembers a denial, and schedules both future reminders on grant', async () => {
+    db.delete(pets).run();
+    db.delete(settings).run();
+    android(33);
+    jest.useFakeTimers({ now: new Date('2026-11-12T08:00:00-03:00'), doNotFake: ['setImmediate', 'nextTick'] });
+    n.getPermissionsAsync.mockResolvedValue(askable);
+    const requestAsync = jest.fn().mockResolvedValueOnce('dismissed').mockImplementationOnce(() => {
+      n.getPermissionsAsync.mockResolvedValue(granted);
+      return Promise.resolve('granted');
+    });
+    jest.mocked(requireNativeModule).mockReturnValue({ requestAsync } as never);
+    createVaccination(db, { petId: addPet('Thor').id, vaccineName: 'Polivalente V10', appliedOn: '2025-11-12', nextDueOn: '2026-11-19' });
+
+    await expect(ensureNotificationPermission()).resolves.toBe(false);
+    await expect(ensureNotificationPermission()).resolves.toBe(true);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(requestAsync).toHaveBeenCalledTimes(2);
+    expect(n.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+    expect(triggerDates()).toEqual([new Date('2026-11-12T12:00:00.000Z'), new Date('2026-11-19T12:00:00.000Z')]);
+    expect(n.scheduleNotificationAsync.mock.calls.every(([request]) => (request.trigger as { channelId: string }).channelId === 'reminders')).toBe(true);
   });
 
   it('schedules the reminders right after the permission is newly granted', async () => {
