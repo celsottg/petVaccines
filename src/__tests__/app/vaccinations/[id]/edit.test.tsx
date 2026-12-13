@@ -1,5 +1,5 @@
+import { mockRouterAction } from '@/test/router';
 import { fireEvent } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { View } from 'react-native';
 
@@ -220,8 +220,8 @@ describe('Editar vacina screen', () => {
   it('updates once when "Salvar" is pressed twice before navigation finishes', async () => {
     const pet = newPet(db);
     const record = createVaccination(db, { petId: pet.id, vaccineName: 'V10', appliedOn: '2026-03-01' });
+    const dismissTo = mockRouterAction('dismissTo');
     await renderEdit(record.id);
-    const dismissTo = jest.spyOn(router, 'dismissTo').mockImplementation(() => {});
     const update = jest.spyOn(db, 'transaction');
     await fireEvent.changeText(screen.getByLabelText('Marca'), 'Vanguard');
 
@@ -236,8 +236,8 @@ describe('Editar vacina screen', () => {
   it('shows a message and does not navigate when the update fails, then saves on retry', async () => {
     const pet = newPet(db);
     const record = createVaccination(db, { petId: pet.id, vaccineName: 'V10', appliedOn: '2026-03-01' });
+    const dismissTo = mockRouterAction('dismissTo');
     await renderEdit(record.id);
-    const dismissTo = jest.spyOn(router, 'dismissTo').mockImplementation(() => {});
     await fireEvent.changeText(screen.getByLabelText('Marca'), 'Vanguard');
     jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
       throw new Error('disk full');

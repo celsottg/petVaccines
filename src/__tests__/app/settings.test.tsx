@@ -1,3 +1,4 @@
+import { mockRouterAction } from '@/test/router';
 import { act, fireEvent } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
@@ -172,8 +173,8 @@ describe('Ajustes screen', () => {
   });
 
   it('shows a message and does not navigate when the write fails, then saves on retry', async () => {
+    const dismissTo = mockRouterAction('dismissTo');
     await renderSettings();
-    const dismissTo = jest.spyOn(router, 'dismissTo').mockImplementation(() => {});
     await fireEvent.changeText(dueSoon(), '45');
     const failing = jest.spyOn(db, 'transaction').mockImplementation(() => {
       throw new Error('disk full');
@@ -191,8 +192,8 @@ describe('Ajustes screen', () => {
   });
 
   it('saves once when "Salvar" is pressed twice before navigation finishes', async () => {
+    mockRouterAction('dismissTo');
     await renderSettings();
-    jest.spyOn(router, 'dismissTo').mockImplementation(() => {});
     await fireEvent.changeText(dueSoon(), '45');
     const transaction = jest.spyOn(db, 'transaction');
 

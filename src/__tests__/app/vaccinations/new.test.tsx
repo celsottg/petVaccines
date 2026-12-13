@@ -1,5 +1,5 @@
+import { mockRouterAction } from '@/test/router';
 import { fireEvent } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
 import WalletScreen from '@/app/pets/[petId]/index';
@@ -433,8 +433,8 @@ describe('Nova vacina screen', () => {
   describe('saving', () => {
     it('creates one record when "Salvar" is pressed twice before navigation finishes', async () => {
       const pet = newPet(db);
+      mockRouterAction('dismissTo');
       await renderForm({ petId: pet.id });
-      jest.spyOn(router, 'dismissTo').mockImplementation(() => {});
       await fireEvent.changeText(screen.getByLabelText('Vacina'), 'V10');
 
       await save();
@@ -445,8 +445,8 @@ describe('Nova vacina screen', () => {
 
     it('shows a message and does not navigate when the write fails, then saves on retry', async () => {
       const pet = newPet(db);
+      const dismissTo = mockRouterAction('dismissTo');
       await renderForm({ petId: pet.id });
-      const dismissTo = jest.spyOn(router, 'dismissTo').mockImplementation(() => {});
       await fireEvent.changeText(screen.getByLabelText('Vacina'), 'V10');
       const failing = jest.spyOn(db, 'transaction').mockImplementation(() => {
         throw new Error('disk full');

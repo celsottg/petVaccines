@@ -1,5 +1,5 @@
+import { mockRouterAction } from '@/test/router';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { View } from 'react-native';
 
@@ -199,8 +199,8 @@ describe('Detalhe da vacina screen', () => {
     it('does not show "not found" after a successful delete while navigation is pending', async () => {
       const pet = newPet(db);
       const record = createVaccination(db, { petId: pet.id, vaccineName: 'V10', appliedOn: '2026-01-01' });
+      mockRouterAction('dismissTo');
       await renderDetail(record.id);
-      jest.spyOn(router, 'dismissTo').mockImplementation(() => {});
 
       await fireEvent.press(screen.getByRole('button', { name: 'Excluir vacina' }));
       await fireEvent.press(screen.getByRole('button', { name: 'Excluir' }));
@@ -213,8 +213,8 @@ describe('Detalhe da vacina screen', () => {
       const pet = newPet(db);
       const record = createVaccination(db, { petId: pet.id, vaccineName: 'V10', appliedOn: '2026-01-01' });
       const proof = newAttachment(db, record.id);
+      const dismissTo = mockRouterAction('dismissTo');
       await renderDetail(record.id);
-      const dismissTo = jest.spyOn(router, 'dismissTo');
       jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
         throw new Error('disk full');
       });
@@ -252,8 +252,8 @@ describe('Detalhe da vacina screen', () => {
     it('deletes once and navigates once when the confirmation is pressed twice', async () => {
       const pet = newPet(db);
       const record = createVaccination(db, { petId: pet.id, vaccineName: 'V10', appliedOn: '2026-01-01' });
+      const dismissTo = mockRouterAction('dismissTo');
       await renderDetail(record.id);
-      const dismissTo = jest.spyOn(router, 'dismissTo').mockImplementation(() => {});
       await fireEvent.press(screen.getByRole('button', { name: 'Excluir vacina' }));
       const confirm = screen.getByRole('button', { name: 'Excluir' });
       const transaction = jest.spyOn(db, 'transaction');

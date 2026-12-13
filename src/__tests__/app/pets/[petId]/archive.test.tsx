@@ -1,5 +1,5 @@
+import { mockRouterAction } from '@/test/router';
 import { fireEvent } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { View } from 'react-native';
 
@@ -86,8 +86,8 @@ describe('Dar baixa screen', () => {
 
   it('keeps the user on the screen with a message when the write fails, and allows a retry', async () => {
     const pet = newPet(db);
+    const dismissTo = mockRouterAction('dismissTo');
     await renderArchive(pet.id);
-    const dismissTo = jest.spyOn(router, 'dismissTo');
     await fireEvent.press(screen.getByRole('radio', { name: 'Outro' }));
     const failing = jest.spyOn(db, 'transaction').mockImplementation(() => {
       throw new Error('disk full');
@@ -100,7 +100,6 @@ describe('Dar baixa screen', () => {
     failing.mockRestore();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar baixa' }));
     expect(onlyPet().status).toBe('archived');
-    dismissTo.mockRestore();
   });
 
   it('rejects an invalid or future date and keeps the pet active', async () => {
@@ -141,8 +140,8 @@ describe('Dar baixa screen', () => {
 
   it('does not show "not found" after a successful archive while navigation is pending', async () => {
     const pet = newPet(db, { name: 'Rex' });
+    mockRouterAction('dismissTo');
     await renderArchive(pet.id);
-    jest.spyOn(router, 'dismissTo').mockImplementation(() => {});
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Outro' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar baixa' }));

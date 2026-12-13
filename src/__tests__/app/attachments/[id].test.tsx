@@ -1,5 +1,5 @@
+import { mockRouterAction } from '@/test/router';
 import { fireEvent } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { View } from 'react-native';
 
@@ -127,8 +127,8 @@ describe('Visualizador de comprovante screen', () => {
   it('deletes once and navigates once when the confirmation is pressed twice', async () => {
     const vaccination = newVaccination(db, newPet(db).id);
     const attachment = newAttachment(db, vaccination.id);
+    const replace = mockRouterAction('replace');
     await renderViewer(attachment.id);
-    const replace = jest.spyOn(router, 'replace').mockImplementation(() => {});
     await fireEvent.press(screen.getByRole('button', { name: 'Excluir foto' }));
     const confirm = screen.getByRole('button', { name: 'Excluir' });
     const transaction = jest.spyOn(db, 'transaction');

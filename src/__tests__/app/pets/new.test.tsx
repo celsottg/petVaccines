@@ -1,3 +1,4 @@
+import { mockRouterAction } from '@/test/router';
 import { act, fireEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
@@ -172,9 +173,8 @@ describe('Novo pet screen', () => {
   });
 
   it('creates one pet when "Salvar" is pressed twice before navigation finishes', async () => {
+    mockRouterAction('replace');
     await renderForm();
-    // Spy after rendering: the router installs its imperative API on render.
-    jest.spyOn(router, 'replace').mockImplementation(() => {});
 
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Thor');
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
@@ -184,8 +184,8 @@ describe('Novo pet screen', () => {
   });
 
   it('shows a message and does not navigate when the write fails, then saves on retry', async () => {
+    const replace = mockRouterAction('replace');
     await renderForm();
-    const replace = jest.spyOn(router, 'replace').mockImplementation(() => {});
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Thor');
     const failing = jest.spyOn(db, 'transaction').mockImplementation(() => {
       throw new Error('disk full');
@@ -204,10 +204,10 @@ describe('Novo pet screen', () => {
   });
 
   it('does not report a save failure or allow a duplicate when navigation throws after the write', async () => {
-    await renderForm();
-    jest.spyOn(router, 'replace').mockImplementation(() => {
+    mockRouterAction('replace').mockImplementation(() => {
       throw new Error('navigation failed');
     });
+    await renderForm();
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Thor');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' })).catch(() => {});
