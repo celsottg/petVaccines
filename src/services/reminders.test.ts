@@ -1,5 +1,6 @@
 import { getCalendars } from 'expo-localization';
 import * as Notifications from 'expo-notifications';
+import Storage from 'expo-sqlite/kv-store';
 import { Platform } from 'react-native';
 
 import * as zonedDates from '@/domain/zonedDates';
@@ -12,6 +13,11 @@ import { pets, settings, vaccinations } from '@/db/schema';
 import { ensureNotificationPermission, getNotificationPermission, requestReminderSync, syncReminders } from './reminders';
 
 jest.mock('@/db/client', () => ({ db: jest.requireActual('@/data/testDb').createTestDb() }));
+jest.mock('expo-sqlite/kv-store', () => ({
+  getItemSync: jest.fn(),
+  setItemSync: jest.fn(),
+  removeItemSync: jest.fn(),
+}));
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   setNotificationChannelAsync: jest.fn(),
@@ -335,6 +341,57 @@ describe('ensureNotificationPermission', () => {
     n.cancelScheduledNotificationAsync.mockResolvedValue(undefined);
     n.cancelAllScheduledNotificationsAsync.mockResolvedValue(undefined);
     n.scheduleNotificationAsync.mockResolvedValue('id');
+  });
+
+  const askable = { status: 'denied', granted: false, canAskAgain: true, expires: 'never' } as never;
+
+  function android(api: number) {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.spyOn(Platform, 'Version', 'get').mockReturnValue(api);
+    const values = new Map<string, string>();
+    jest.mocked(Storage.getItemSync).mockImplementation((key) => values.get(key) ?? null);
+    jest.mocked(Storage.setItemSync).mockImplementation((key, value) => { values.set(key, String(value)); });
+    jest.mocked(Storage.removeItemSync).mockImplementation((key) => values.delete(key));
+    n.getPermissionsAsync.mockResolvedValue(askable);
+  }
+
+  it('asks on Android 13 despite initial denied and respects a refusal even if still askable', async () => {
+    android(33);
+    n.requestPermissionsAsync.mockResolvedValue(askable);
+    await expect(getNotificationPermission()).resolves.toBe('denied');
+    expect(n.requestPermissionsAsync).not.toHaveBeenCalled();
+    await Promise.all([ensureNotificationPermission(), ensureNotificationPermission()]);
+    await expect(ensureNotificationPermission()).resolves.toBe(false);
+    expect(n.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    n.getPermissionsAsync.mockResolvedValue(granted);
+    await expect(ensureNotificationPermission()).resolves.toBe(true);
+  });
+
+  it('retries a failed Android request and schedules on grant', async () => {
+    android(37);
+    n.requestPermissionsAsync.mockRejectedValueOnce(new Error('no activity'));
+    await expect(ensureNotificationPermission()).resolves.toBe(false);
+    n.getPermissionsAsync.mockResolvedValueOnce(askable).mockResolvedValue(granted);
+    await expect(ensureNotificationPermission()).resolves.toBe(true);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(n.requestPermissionsAsync).toHaveBeenCalledTimes(2);
+    expect(n.cancelAllScheduledNotificationsAsync).toHaveBeenCalled();
+  });
+
+  it('does not ask after a read error, a system block or on older Android with notifications off', async () => {
+    android(37);
+    n.getPermissionsAsync.mockRejectedValueOnce(new Error('read')).mockResolvedValueOnce(denied);
+    await ensureNotificationPermission();
+    await ensureNotificationPermission();
+    android(32);
+    await ensureNotificationPermission();
+    expect(n.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('does not reinterpret an askable iOS denial', async () => {
+    n.getPermissionsAsync.mockResolvedValue(askable);
+    await ensureNotificationPermission();
+    expect(n.requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
   it('asks the first time and reports the answer', async () => {
