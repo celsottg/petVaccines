@@ -12,7 +12,7 @@ O release não deve sair enquanto houver item aberto nesta lista. Marque cada it
 
 - [ ] [#5](https://github.com/celsottg/petVaccines/issues/5): revisão veterinária do catálogo inicial (`src/catalog/br.json`) concluída e a issue fechada. Os `id`s do catálogo ficam permanentes depois do primeiro release.
 - [ ] [#12](https://github.com/celsottg/petVaccines/issues/12): lembretes e notificações validados em aparelho físico (itens em [Validações em aparelho pendentes](#validações-em-aparelho-pendentes)) e a issue fechada.
-- [X] [#14](https://github.com/celsottg/petVaccines/issues/14): exportação em PDF validada em aparelho físico, com a decisão sobre o tamanho das fotos no PDF tomada, e a issue fechada.
+- [ ] [#14](https://github.com/celsottg/petVaccines/issues/14): revalidar a exportação em aparelho físico após a mudança do gerador Android. A validação anterior usava o WebView.
 - [X] Ícone do app definido (pergunta em aberto 1 da seção 16 da spec): carteirinha com pata e selo de confirmação sobre fundo `#2E1065`, em `assets/images/icon.png`, `assets/images/android-icon-*.png`, `assets/images/splash-icon.png` e `assets/images/favicon.png`, referenciados em `app.json`. Falta só conferir o ícone adaptativo, o ícone temático (monocromático) e a splash em aparelho físico, num novo development build.
 - [ ] [Publicar a política de privacidade](#publicar-a-política-de-privacidade) e confirmar o acesso pelo app e pela URL da ficha antes de enviar a versão à loja.
 - [ ] Permissões removidas, conferidas em Android 12 ou anterior: o acesso ao armazenamento compartilhado (`READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE`) foi bloqueado no `app.json`, e ele só valia nessas versões. Em um aparelho ou emulador com Android 12 ou anterior, confira que **Escolher da galeria**, **Tirar foto**, **Exportar PDF**, **Fazer backup agora** e **Importar backup de um arquivo** funcionam. Em 27/11/2026 isso foi conferido só em um emulador com Android 17 (galeria, PDF e backup; a câmera não). Se algo falhar, retire as duas permissões da lista `android.blockedPermissions` e atualize a política.
@@ -65,6 +65,8 @@ Espere somente `POLICY_URL` em `src/app/privacy.tsx` e `REPOSITORY_URL` em `src/
 
 **Opção B: captura de pacotes (pega tudo, inclusive DNS).** No emulador: `emulator -avd NOME -tcpdump captura.pcap`. Abra `captura.pcap` no Wireshark e filtre por `dns || tcp.flags.syn == 1 || udp`. Em aparelho físico, capture na interface de um ponto de acesso Wi-Fi criado no computador ao qual o aparelho se conecta.
 
+**PDF em instalação limpa.** Em um emulador sem fontes em cache, importe uma carteira com foto e exporte o PDF com rede ativa. Confira o UID antes e depois. O Android usa o módulo local `wallet-pdf` e não deve inicializar o WebView para imprimir. Repita em modo avião, religue a rede e confira novamente os contadores. Abertura de teclado e seletores pode gerar tráfego de outros aplicativos. Registre os UIDs separadamente.
+
 **O que fazer no app (com a captura rodando).**
 1. Abra o app e deixe-o parado por 1 minuto em **Meus pets**.
 2. Cadastre um pet com foto, registre duas vacinas (uma com próxima dose), com foto da câmera e da galeria.
@@ -113,6 +115,8 @@ Limite de agendamentos:
 A issue também lista a repetição da entrega no iOS; isso pertence ao release do iOS.
 
 ### Exportação em PDF ([#14](https://github.com/celsottg/petVaccines/issues/14))
+
+No Android, confira novamente os itens abaixo com o novo gerador nativo `PdfDocument`. A versão anterior via WebView podia consultar o provedor de fontes. No iOS continua a impressão de HTML pelo `expo-print`.
 
 Entrega do arquivo:
 - [ ] Exportar a carteira de um pet com 3 vacinas e fotos e abrir o arquivo no próprio aparelho.
