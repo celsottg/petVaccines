@@ -28,7 +28,9 @@ App libraries declare network permissions (`INTERNET` and `ACCESS_NETWORK_STATE`
 
 The app creates these files on your device. You choose where to save them or whom to share them with in the system share menu. The person or service you choose receives a copy and may keep it under their own practices. Check the recipient and protect your files.
 
-To restore a backup, select a file you trust. The app reads it on your device and replaces your current data with the file’s contents after you confirm. During a restore, the app copies photos from the ZIP file without reprocessing them. They retain the resolution and any metadata stored in the file.
+To restore a backup, select a file you trust. The app reads it on your device and replaces your current records with those in the file after you confirm.
+
+If the app already uses a photo with the same filename in the destination folder, it keeps the local copy. The app does not reprocess the photos it copies from the ZIP file, so they retain the resolution and any metadata stored in the archive.
 
 Android’s automatic cloud backup is disabled for the app. Some manufacturers allow direct transfers between devices when setting up a new phone.
 

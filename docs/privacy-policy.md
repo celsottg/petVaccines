@@ -28,7 +28,9 @@ As bibliotecas do app declaram permissões de rede (`INTERNET` e `ACCESS_NETWORK
 
 O app gera esses arquivos no aparelho. Você escolhe no menu do sistema onde salvar ou com quem compartilhar. A pessoa ou o serviço escolhido recebe uma cópia e pode guardá-la conforme suas próprias práticas. Confira o destinatário e proteja os arquivos.
 
-Para restaurar um backup, escolha um arquivo de confiança. O app o lê no aparelho e, após sua confirmação, substitui os dados atuais pelos do arquivo. Na restauração, o app copia as fotos do ZIP sem reprocessá-las. Elas mantêm a resolução e os metadados presentes no arquivo.
+Para restaurar um backup, escolha um arquivo de confiança. O app o lê no aparelho e, após sua confirmação, substitui os registros atuais pelos do arquivo.
+
+Se o app já usa uma foto com o mesmo nome de arquivo na pasta de destino, ele mantém a cópia local. O app não reprocessa as fotos que copia do ZIP. Elas mantêm a resolução e os metadados presentes no backup.
 
 O backup automático do Android na nuvem está desativado para o app. Alguns fabricantes permitem transferência direta entre aparelhos durante a configuração de um novo celular.
 
