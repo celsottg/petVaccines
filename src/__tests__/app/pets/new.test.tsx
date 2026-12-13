@@ -70,6 +70,19 @@ describe('Novo pet screen', () => {
     expect(screen.getByText('Nenhuma vacina registrada')).toBeOnTheScreen();
   });
 
+  it('navigates to the saved pet wallet when the global router is unavailable', async () => {
+    await renderForm();
+    jest.spyOn(router, 'replace').mockImplementation(() => {
+      throw new Error('Global router is not mounted');
+    });
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Luna');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen).toHavePathname(`/pets/${allPets()[0].id}`);
+    expect(screen.getByText('Nenhuma vacina registrada')).toBeOnTheScreen();
+  });
+
   it('keeps Meus pets as the screen behind the new wallet', async () => {
     await renderRouter(routes);
     await fireEvent.press(screen.getByRole('button', { name: 'Adicionar pet' }));
