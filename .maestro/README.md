@@ -60,7 +60,16 @@ ou o perfil `preview` do EAS (gera um APK instalável com `adb install`):
 npx eas-cli@latest build -p android --profile preview
 ```
 
-O `launchApp` do Maestro concede as permissões do app por padrão, então o diálogo de notificações normalmente nem aparece; o fluxo ainda tem uma espera opcional e limitada por ele.
+O fluxo padrão aceita a ausência do diálogo de notificações, pois o Maestro pode conceder permissões ao abrir o app. Para exigir o diálogo no Android 13 ou superior, use uma instalação nova em um emulador de teste. Abra o app pelo ADB e execute o fluxo sem o `launchApp` do Maestro.
+
+```sh
+adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
+maestro test -e PROMPT=allow -e WITH_PHOTO=false .maestro/register-vaccination.yaml
+adb shell dumpsys package com.simplifica.petvaccines | grep POST_NOTIFICATIONS
+adb shell dumpsys alarm | grep 'RTC_WAKEUP.*com.simplifica.petvaccines'
+```
+
+Com `allow`, espere permissão concedida e dois alarmes para a próxima dose anual. Repita em outra instalação limpa com `PROMPT=deny`. Confira que a vacina foi salva sem alarmes e que cadastrar outra vacina com próxima dose após reabrir o app não repete o pedido.
 
 Se preferir o *development build* (`npx expo run:android`), conecte-o ao servidor do Metro à mão e adapte o início do fluxo; isso não foi preparado nem testado aqui.
 
