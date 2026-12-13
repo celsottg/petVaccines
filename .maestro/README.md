@@ -73,23 +73,25 @@ adb shell dumpsys alarm | grep 'RTC_WAKEUP.*com.simplifica.petvaccines'
 
 Com `allow`, espere permissão concedida e dois alarmes para a próxima dose anual. Repita em outra instalação limpa com `PROMPT=deny`. Confira que a vacina foi salva sem alarmes e que cadastrar outra vacina com próxima dose após reabrir o app não repete o pedido.
 
-Os fluxos `permission-retry.yaml` e `permission-dismiss.yaml` exercitam recusa explícita versus dispensa do diálogo. A primeira vacina é Antirrábica no fluxo base; após reabrir o app de verdade, o segundo cadastro usa `Polivalente V10`. Ambos exigem Android 13+; execute cada cenário em instalação limpa:
+Os fluxos `permission-retry.yaml` e `permission-dismiss.yaml` exercitam recusa explícita versus dispensa do diálogo. A primeira vacina é Antirrábica no fluxo base; após reiniciar o app, o segundo cadastro usa `Polivalente (V8/V10)`. Ambos exigem Android 13+; execute cada cenário em instalação limpa:
 
 ```bash
-# Recusa: executar PROMPT=deny no primeiro cadastro
+# Recusa em instalação limpa
+adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
 maestro test -e PROMPT=deny -e WITH_PHOTO=false .maestro/register-vaccination.yaml
 adb shell am force-stop com.simplifica.petvaccines
 adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
 maestro test .maestro/permission-retry.yaml
 
-# Dispensa: instalar limpo novamente e executar PROMPT=dismiss
+# Dispensa em outra instalação limpa
+adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
 maestro test -e PROMPT=dismiss -e WITH_PHOTO=false .maestro/register-vaccination.yaml
 adb shell am force-stop com.simplifica.petvaccines
 adb shell am start -W -n com.simplifica.petvaccines/.MainActivity
 maestro test .maestro/permission-dismiss.yaml
 ```
 
-O caso de recusa deve salvar a primeira e a segunda vacina sem mostrar novamente o diálogo. Ao dispensar, o próximo cadastro deve mostrar o diálogo de novo. Os fluxos usam o pacote `com.simplifica.petvaccines`, pet `Thor` e a sugestão `Polivalente V10`.
+Na recusa, confira que as duas vacinas foram salvas e que não há alarmes. Na dispensa, toque em **Permitir** quando o diálogo reaparecer. Repita as verificações de permissão e alarmes acima. Espere quatro alarmes, dois por vacina.
 
 Se preferir o *development build* (`npx expo run:android`), conecte-o ao servidor do Metro à mão e adapte o início do fluxo; isso não foi preparado nem testado aqui.
 
