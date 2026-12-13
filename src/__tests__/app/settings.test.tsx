@@ -65,22 +65,23 @@ describe('Ajustes screen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('opens the repository in the system browser', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  it.each([
+    ['Abrir o repositório no navegador', 'https://github.com/celsottg/petVaccines'],
+    ['Política de privacidade', 'https://celsottg.github.io/petVaccines/privacidade/'],
+  ])('opens %s only on request and recovers from a browser error', async (name, url) => {
+    const open = jest.spyOn(Linking, 'openURL').mockClear();
+    open.mockRejectedValueOnce(new Error('no browser')).mockResolvedValue(undefined);
     await renderSettings();
 
-    await fireEvent.press(screen.getByRole('link', { name: 'Abrir o repositório no navegador' }));
-
-    expect(open).toHaveBeenCalledWith('https://github.com/celsottg/petVaccines');
-  });
-
-  it('says so when the browser cannot be opened', async () => {
-    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no browser'));
-    await renderSettings();
-
-    await fireEvent.press(screen.getByRole('link', { name: 'Abrir o repositório no navegador' }));
-
+    expect(open).not.toHaveBeenCalled();
+    const link = screen.getByRole('link', { name });
+    await fireEvent.press(link);
     expect(await screen.findByText('Não foi possível abrir o navegador.')).toBeOnTheScreen();
+
+    await fireEvent.press(link);
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(open).toHaveBeenLastCalledWith(url);
+    expect(screen.queryByText('Não foi possível abrir o navegador.')).toBeNull();
   });
 
   it('saves the new values and goes back to Meus pets', async () => {

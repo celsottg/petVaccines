@@ -15,6 +15,7 @@ import { validateSettingsInput, type SettingsErrors } from '@/domain/settingsInp
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 
+const PRIVACY_URL = 'https://celsottg.github.io/petVaccines/privacidade/';
 const REPOSITORY_URL = 'https://github.com/celsottg/petVaccines';
 
 export default function SettingsScreen() {
@@ -48,10 +49,10 @@ function SettingsForm({ settings }: { settings: Settings }) {
     );
   }
 
-  async function openRepository() {
+  async function openLink(url: string) {
     setBrowserError(false);
     try {
-      await Linking.openURL(REPOSITORY_URL);
+      await Linking.openURL(url);
     } catch {
       setBrowserError(true);
     }
@@ -117,12 +118,19 @@ function SettingsForm({ settings }: { settings: Settings }) {
           </View>
           <Pressable
             accessibilityRole="link"
+            accessibilityLabel={t('settings.about.privacyLink')}
+            onPress={() => void openLink(PRIVACY_URL)}
+            style={styles.link}>
+            <Text style={[typography.label, { color: colors.primary }]}>{t('settings.about.privacyLink')}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="link"
             accessibilityLabel={t('settings.about.repositoryLink')}
-            onPress={() => void openRepository()}
+            onPress={() => void openLink(REPOSITORY_URL)}
             style={styles.link}>
             <Text style={[typography.label, { color: colors.primary }]}>{t('settings.about.repositoryLink')}</Text>
           </Pressable>
-          {browserError ? <FormError message={t('settings.about.repositoryError')} /> : null}
+          {browserError ? <FormError message={t('settings.about.browserError')} /> : null}
           <Text style={[typography.caption, { color: colors.textSecondary }]}>{t('settings.about.disclaimer')}</Text>
         </View>
         <FormError message={guard.error} />

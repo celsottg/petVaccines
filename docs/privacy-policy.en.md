@@ -1,81 +1,49 @@
 # Vacinas do Pet privacy policy
 
-[🇧🇷 Português](privacy-policy.md) · 🇺🇸 English
+[Português](privacy-policy.md) · English
 
-This is the English version of the [Portuguese policy](privacy-policy.md); both say the same thing.
+Effective December 13, 2026
 
-**Effective date:** [FILL IN: date this version takes effect, before publishing]
+**Your pets’ vaccination records stay on your device.** You can use Vacinas do Pet for Android offline without an account. The app does not send records to the developer, sell data, display ads or use trackers or analytics.
 
-## In short
+**Celso Tadeu Terra Gonçalves** is responsible for the app. For privacy questions, email [contato@simplifica.systems](mailto:contato@simplifica.systems).
 
-Vacinas do Pet **does not collect, send or share any of your data**. There is no account, no login and no app server. Everything you record stays **only on your device**. The app has no ads, no tracking and no analytics tools.
+## What the app stores and why
 
-## Who publishes the app
+- **Pet profile.** The app uses your pet’s name, species, breed, sex, date of birth, photo and, if applicable, the reason and date you archived the profile to identify the vaccination card and organize its history.
+- **Vaccinations.** The app uses the vaccine name, vaccination date and next dose date to show upcoming and overdue doses and schedule reminders. Records can include the batch, brand, clinic, veterinarian’s name and registration number (CRMV), notes and photos of vaccination certificates. Avoid adding unnecessary personal information.
+- **Preferences.** The app stores warning intervals, reminder settings and the dates of changes and backups. It reads the device clock and time zone to calculate local dates without using GPS location.
 
-Vacinas do Pet is an open source app, licensed under the GPL-3.0, maintained by the project on GitHub: <https://github.com/celsottg/petVaccines>. Publisher on the store: [FILL IN: publisher name exactly as in the Play Console]. Anyone can read the code to check what is written here.
+## Photos and reminders
 
-## What data stays on the device
+When you tap **Tirar foto** (Take a photo), you can allow camera access. Alternatively, use **Escolher da galeria** (Choose from gallery). The system picker provides the selected image without giving the app general access to your gallery. The app saves a JPEG copy up to 2,048 pixels on its longest side without requesting the original metadata. The image in your gallery remains unchanged.
 
-Everything you type or photograph in the app is stored only in the app's internal storage on your device:
+On Android 13 and later, the app requests notification permission when you first save a vaccination with a next dose date. Your device schedules reminders locally for 9 a.m. without a push notification server. **Your pet’s name and the vaccine name may appear on your lock screen.** You can hide the content or turn off notifications in Android settings. You can use the vaccination card even if you decline permissions.
 
-- pet data: name, species, breed, sex, date of birth, profile photo and, if applicable, the reason and date the card was closed;
-- vaccination records: vaccine name, dates, batch, brand, clinic, notes and the **veterinarian's name and license number (CRMV)**, when you type them;
-- photos of vaccination receipts;
-- your preferences (the "due soon" window, how long before the due date reminders arrive, the backup warning window) and the date of the last backup.
+App libraries declare network permissions (`INTERNET` and `ACCESS_NETWORK_STATE`), but the app does not use them to transmit your records. Android can also restore reminders after a restart (`RECEIVE_BOOT_COMPLETED`), briefly keep the device awake (`WAKE_LOCK`) and vibrate (`VIBRATE`). The camera and notification permissions are `CAMERA` and `POST_NOTIFICATIONS`.
 
-The app does not send this data to anyone and has no way to read it from outside the device.
+## PDF, backup and sharing
 
-## Device permissions
+**Exportar PDF** (Export PDF) creates a vaccination card for one pet with its vaccinations and available certificate photos. **Fazer backup agora** (Back up now) creates a ZIP file with all pets, including archived profiles, records, preferences and available photos. **The ZIP file is not encrypted.** Anyone with the file can read it.
 
-**What the app asks you for, and when.**
+The app creates these files on your device. You choose where to save them or whom to share them with in the system share menu. The person or service you choose receives a copy and may keep it under their own practices. Check the recipient and protect your files.
 
-- **Camera.** Requested when you tap **Tirar foto** (Take photo), to photograph a vaccination receipt or a pet's photo. The photo is stored on your device. If you refuse, the app keeps working and you can choose a photo from the gallery.
-- **Notifications.** On Android 13 or later, requested after you save the first vaccination that has a next-dose date, to warn you of the due date. On earlier versions the system does not ask. Reminders are **local notifications**, scheduled by the device itself at 09:00: there is no server-based (push) notification service and nothing leaves the device. A reminder's text contains the pet's name and the vaccine name and is shown according to your device's notification and lock-screen settings. If you refuse, the app keeps working, without reminders.
-- **Photo gallery.** The app does not request access to your gallery while you use it. When you tap **Escolher da galeria** (Choose from gallery), the system photo picker opens and hands the app only the image you chose.
+To restore a backup, select a file you trust. The app reads it on your device and replaces your current data with the file’s contents after you confirm. Android’s automatic cloud backup is disabled for the app. Some manufacturers allow direct transfers between devices when setting up a new phone.
 
-**What the installed app declares without asking you.** Android shows the list of permissions an app declares, including ones that never trigger a question. Besides the camera and notifications, described above, the app declares these:
+## How long data stays and how to delete it
 
-- `INTERNET`: declared by the app's framework and by file and image libraries. The app's code makes no network request.
-- `ACCESS_NETWORK_STATE` (check whether there is a connection): declared by the image library and by Google libraries that come with the notifications library. The app only displays images that are on the device itself and does not check the network.
-- `RECEIVE_BOOT_COMPLETED` (start with the device): declared by the notifications library, so that scheduled reminders survive a device restart.
-- `WAKE_LOCK` (keep the device awake for a moment): declared by Google libraries that come with the notifications library.
-- `VIBRATE`: declared by the framework's base template, used by the system for notifications; the app's code does not trigger vibration.
+Records stay in the app’s internal storage until you delete them, restore another backup, clear app data or uninstall the app. **Archiving a pet keeps its history.** You can correct active records or delete data in the app. To remove all app data from your device, clear storage for Vacinas do Pet in Android settings or uninstall the app. The developer has no copy from which to recover your records.
 
-**About server (push) notifications.** The notifications library brings along Google's messaging library (Firebase Cloud Messaging), which other apps use for push notifications. Vacinas do Pet does not configure or use it: the app holds no key or configuration file for the service, remote notifications are disabled, and the permission to receive messages from that service was removed from the app.
+Temporary files, including PDFs and backups, may remain in the cache. The app tries to remove earlier files the next time you export the same type. You can also clear the cache in Android settings. Deleting app data leaves gallery originals and copies already saved or sent elsewhere intact. Delete those copies separately at each destination.
 
-**Removed permissions.** The libraries also declared permissions the app does not use, and they were taken out of the app: access to shared storage, drawing over other apps, receiving messages from the push service, and manufacturers' notification-badge counters.
+## Browsing and contact
 
-This list was checked on a release build of the app on 2026-11-27 and is checked again on the published build.
+In **Ajustes e sobre** (Settings and about), the links to this policy and the [source code](https://github.com/celsottg/petVaccines) open in your browser when you tap them. The app includes no vaccination records in the links. GitHub hosts the pages and logs the IP addresses of GitHub Pages visitors for security. See [GitHub’s privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
-The app does not use location, microphone, contacts or any other device feature to collect information.
+If you email the developer, they receive your email address, display name and any content you choose to send. Email services handle this information, which the developer uses to respond to and follow up on your request. Messages are kept as long as needed to handle your request and meet legal obligations. Avoid sending backups, photos or certificates and do not post personal information in public project discussions.
 
-## Photos
+## Your rights and policy changes
 
-Each photo you add is scaled down (the longer side is at most 2048 pixels) and saved again as a JPEG on the device itself. The app is designed to keep only that new copy, without the original photo's metadata, including location (GPS). The original photo stays where it was (for example, in your gallery) and the app does not change it.
+To exercise your rights under [Article 18 of Brazil’s General Data Protection Law (LGPD)](https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html), email [contato@simplifica.systems](mailto:contato@simplifica.systems). For example, you may request confirmation of processing, access, corrections, information about sharing and, where applicable, deletion or withdrawal of consent. The developer can only act directly on requests about data they have received.
 
-## PDF and backup: what leaves the device and when
-
-- **PDF of the card.** It is generated on the device when you tap **Exportar PDF** (Export PDF). It includes the pet's data, the vaccinations and the receipt photos.
-- **Backup file.** It is a `.zip` file generated on the device when you tap **Fazer backup agora** (Back up now). It contains **all the app's data and all the photos** and **is not encrypted**: anyone who has the file can read its contents.
-- Both files leave the device **only if you choose**, in the system share menu (for example, e-mail, WhatsApp, Google Drive or Files). From then on the file is under the control of the app or person that received it, and this policy does not apply to them. Choose carefully where you send it and where you keep the backup.
-- When you **restore** a backup, you choose the file with the system picker and the app reads it on the device itself. Nothing is sent.
-
-## How to delete your data
-
-Uninstalling the app or clearing its data in Android settings deletes the pets, vaccinations, photos and preferences from the device. The app keeps no copy on a server and does not allow the Android system to copy its data to the cloud, so the data can only be recovered from a backup file that **you** have kept. PDF and backup files you already sent elsewhere are not deleted along with the app.
-
-## Links that leave the app
-
-The only link in the app that opens something outside it is the code repository link, in **Ajustes e sobre** (Settings and about). It opens in the system browser when you tap **Abrir o repositório no navegador** (Open the repository in the browser). From then on, browsing is up to your browser and the site opened, GitHub, which has its own policy. The app makes no other network requests and works normally in airplane mode.
-
-## Children
-
-The app is not directed at children. Since it collects no one's data, no children's data is collected.
-
-## Contact
-
-For questions, corrections or requests about this policy, open an issue at <https://github.com/celsottg/petVaccines/issues>.
-
-## Changes to this policy
-
-When this policy changes, the effective date at the top is updated and the document's change history stays public in the repository. This version will be available at the same address given in the app's store listing.
+The app is for pet owners and is not directed at children. If this policy changes, the new version will be available at this address with an updated effective date.

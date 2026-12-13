@@ -288,7 +288,8 @@
       "licenseValue": "GPL-3.0",
       "repository": "Código-fonte",
       "repositoryLink": "Abrir o repositório no navegador",
-      "repositoryError": "Não foi possível abrir o navegador.",
+      "privacyLink": "Política de privacidade",
+      "browserError": "Não foi possível abrir o navegador.",
       "disclaimer": "Registro declaratório feito pelo tutor. Não substitui a carteira de vacinação emitida pelo veterinário."
     }
   },
