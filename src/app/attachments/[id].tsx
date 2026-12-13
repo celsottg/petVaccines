@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { useTheme } from '@/theme';
 
 /** Screen 8: a proof photo full screen, with zoom. Deleting is not offered for an archived pet. */
 export default function AttachmentViewerScreen() {
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { detail, loaded } = useAttachmentDetail(id);
   const { colors, spacing } = useTheme();

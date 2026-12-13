@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useBackupStatus } from '@/data/useBackupStatus';
@@ -16,6 +16,7 @@ import { Button } from './Button';
  * disappears by itself after a backup or a change.
  */
 export function BackupBanner() {
+  const router = useRouter();
   const { colors, spacing, radius, typography } = useTheme();
   const status = useBackupStatus();
   const today = useToday();

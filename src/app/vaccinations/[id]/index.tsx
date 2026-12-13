@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +21,7 @@ import { discardFiles } from '@/services/discardFiles';
 import { useTheme } from '@/theme';
 
 export default function VaccinationDetailScreen() {
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { detail, reminderOffsetsDays, today, loaded } = useVaccinationDetail(id);
   const { colors, spacing, radius, typography } = useTheme();

@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useRef } from 'react';
 
 import { PetForm } from '@/components/PetForm';
@@ -8,6 +8,7 @@ import { db } from '@/db/client';
 import { t } from '@/i18n';
 
 export default function NewPetScreen() {
+  const router = useRouter();
   const created = useRef<Pet>(undefined);
 
   return (

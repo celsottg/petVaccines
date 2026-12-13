@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { addAttachment, ATTACHMENT_LIMIT, MAX_ATTACHMENTS_PER_VACCINATION } from '@/data/attachments';
@@ -21,6 +21,7 @@ interface SavedProofPhotosProps {
 
 /** The proof photos of an existing record. New photos are attached right away; removal happens in the viewer. */
 export function SavedProofPhotos({ vaccinationId, editable }: SavedProofPhotosProps) {
+  const router = useRouter();
   const attachments = useAttachments(vaccinationId);
   const guard = useGuardedAction();
   const [limitReached, setLimitReached] = useState(false);

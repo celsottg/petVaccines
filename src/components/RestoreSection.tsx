@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Alert, Text } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -44,6 +44,7 @@ const hasData = (device: Counts) => device.pets > 0 || device.vaccinations > 0 |
 
 /** The "Restaurar" part of the backup screen. `device` is what is on this device now. */
 export function RestoreSection({ device }: { device: Counts }) {
+  const router = useRouter();
   const { colors, spacing, typography } = useTheme();
   const restore = useBackupImport();
   const busy = restore.reading || restore.applying;

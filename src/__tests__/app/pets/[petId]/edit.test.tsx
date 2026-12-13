@@ -1,5 +1,5 @@
+import { mockRouterAction } from '@/test/router';
 import { fireEvent } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { View } from 'react-native';
 
@@ -142,8 +142,8 @@ describe('Editar pet screen', () => {
 
   it('keeps the pet and shows a message when deleting fails', async () => {
     const pet = newPet(db, { name: 'Rex' });
+    const dismissTo = mockRouterAction('dismissTo');
     await renderEdit(pet.id);
-    const dismissTo = jest.spyOn(router, 'dismissTo');
     jest.spyOn(db, 'transaction').mockImplementation(() => {
       throw new Error('disk full');
     });
@@ -166,8 +166,8 @@ describe('Editar pet screen', () => {
 
   it('does not show "not found" after a successful delete while navigation is pending', async () => {
     const pet = newPet(db, { name: 'Rex' });
+    mockRouterAction('dismissTo');
     await renderEdit(pet.id);
-    jest.spyOn(router, 'dismissTo').mockImplementation(() => {});
 
     await fireEvent.press(screen.getByRole('button', { name: 'Excluir pet' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Excluir' }));
